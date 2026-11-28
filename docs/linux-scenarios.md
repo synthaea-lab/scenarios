@@ -293,6 +293,20 @@ exec whose command line holds `journalctl` and `--vacuum`, so pointing `-D` at a
 directory gives the same alert without vacuuming the real journal. With `log-clear.sh`, it gives
 T1070.002 a second scenario, through a second rule.
 
+### `systemd-unit-start.sh`
+
+[Script](../scenarios/systemd-unit-start.sh) · [sidecar](../scenarios/systemd-unit-start.yaml) ·
+`T1543.002 ×2` · needs root and `systemctl`
+
+Writes a oneshot unit that runs `/bin/true` under `/etc/systemd/system/`, starts it, and removes
+it on exit; the unit has a random name and is never enabled. Two alerts: `check_persistence_write`
+for the unit file, and `check_systemd_service_persistence` for the start, which the journal sensor
+reports only for a unit new on the host (its files changed within a day, or no file defines it).
+
+The scenario then starts `systemd-tmpfiles-clean.service`, which the distribution installed long
+ago and a timer runs daily. That start must raise nothing, and the sidecar's exact count checks
+it: before 2026-11-28 every unit alerted the first time the agent saw it start.
+
 ### `timestomp-linux.sh`
 
 [Script](../scenarios/timestomp-linux.sh) · [sidecar](../scenarios/timestomp-linux.yaml) ·
