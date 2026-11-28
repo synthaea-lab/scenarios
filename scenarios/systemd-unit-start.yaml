@@ -1,0 +1,19 @@
+name: systemd-unit-start
+platform: linux
+script: systemd-unit-start.sh
+simulates: >
+  Systemd service persistence (T1543.002, Create or Modify System Process: Systemd
+  Service): a unit written under /etc/systemd/system/ and started. The unit is a oneshot
+  that runs /bin/true, is never enabled, has a random name and is removed on exit. The
+  scenario then starts a unit the distribution installed long ago
+  (systemd-tmpfiles-clean.service), which must raise nothing.
+expected_detections:
+  - technique: "T1543.002"
+    rule: check_persistence_write, check_systemd_service_persistence   # crates/rules/src/stateless: the write of the unit file, then the journal sensor's "unit new on the host" start
+    min_count: 2
+    tolerance: 0
+notes: >
+  Two alerts for one installed unit: its file written under /etc/systemd/system/, and its
+  start. The exact count is also the check that the distribution's own unit raises none: the
+  journal sensor reports a start only when the unit's files changed within a day or no file
+  defines it. Lab: Debian 12 (6.1.0-17), 2026-11-28. Needs root and systemd.
