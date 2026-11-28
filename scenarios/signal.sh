@@ -70,7 +70,19 @@ state_file() {
     exit 2
 }
 
-count_signal_events() { grep -c '"type":"signal"' "$EVENTS" || true; }
+# The agent is signalled by others too: journald probes a client with signal 0 (seen in the
+# lab on 2026-11-28, comm systemd-journal), and one such probe inside a counting window made
+# a whole-file count one too many. So each check counts the signals this script sent.
+
+# count_own_probes — the Signal events sent by this shell itself (the `kill` builtin).
+count_own_probes() {
+    grep '"type":"signal"' "$EVENTS" | grep -c "\"meta\":{\"pid\":$$," || true
+}
+
+# count_signals_from_nobody — the Signal events whose sender ran as `nobody` (as_nobody).
+count_signals_from_nobody() {
+    grep '"type":"signal"' "$EVENTS" | grep -c '"uid":65534,' || true
+}
 count_tamper_alerts() { grep -c '"technique":"T1562.001"' "$ALERTS" || true; }
 
 # count_signal_events_to PID... — the Signal events whose target is one of PIDs.
@@ -157,21 +169,21 @@ run_live() {
     expect_equal "Signal events from 62 unrelated signals" 0 $(($(count_signal_events_to "$a" "$b") - before))
 
     echo "2) Existence probe to the agent (event, no alert)"
-    before=$(count_signal_events)
+    before=$(count_own_probes)
     local alerts_before
     alerts_before=$(count_tamper_alerts)
     kill -0 "$pid"
     sleep "$FLUSH_WAIT"
-    expect_equal "Signal events from kill -0" 1 $(($(count_signal_events) - before))
+    expect_equal "Signal events from kill -0" 1 $(($(count_own_probes) - before))
     expect_equal "T1562.001 alerts from kill -0" 0 $(($(count_tamper_alerts) - alerts_before))
 
     echo "3) Unprivileged SIGTERM and SIGKILL to the agent (EPERM, still attributed)"
-    before=$(count_signal_events)
+    before=$(count_signals_from_nobody)
     alerts_before=$(count_tamper_alerts)
     as_nobody kill -TERM "$pid" 2>/dev/null || true
     as_nobody kill -KILL "$pid" 2>/dev/null || true
     sleep "$FLUSH_WAIT"
-    expect_equal "Signal events from the two attempts" 2 $(($(count_signal_events) - before))
+    expect_equal "Signal events from the two attempts" 2 $(($(count_signals_from_nobody) - before))
     expect_equal "T1562.001 alerts from the two attempts" 2 $(($(count_tamper_alerts) - alerts_before))
     if kill -0 "$pid" 2>/dev/null; then
         echo "  PASS  agent survived the EPERM attempts"
