@@ -40,6 +40,26 @@ function Invoke-Native {
     }
 }
 
+function Invoke-NativeAttempt {
+    <#
+    .SYNOPSIS
+        Runs a native tool whose command line is the point and whose failure is intended (a
+        save to a path that cannot exist, a delete of something that does not exist): one
+        empty line on stdin, output discarded, the exit code returned.
+
+        The tool reports its failure on stderr, which Windows PowerShell 5.1 turns into a
+        terminating error under "Stop". So the preference is "Continue" here, in this
+        function's scope only; the caller's stays as it was.
+    #>
+    param(
+        [Parameter(Mandatory)][string]$FilePath,
+        [string[]]$Arguments = @()
+    )
+    $ErrorActionPreference = "Continue"
+    "" | & $FilePath @Arguments 2>&1 | Out-Null
+    $LASTEXITCODE
+}
+
 function Invoke-NativeCleanup {
     <#
     .SYNOPSIS

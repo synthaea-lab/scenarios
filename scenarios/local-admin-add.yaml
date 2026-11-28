@@ -1,0 +1,21 @@
+name: local-admin-add
+platform: windows
+script: local-admin-add.ps1
+simulates: >
+  Account manipulation (T1098): a demo account is created with `net user /add`, added to the
+  built-in Administrators group with `net localgroup <name> <account> /add`, then removed
+  from it and deleted. The account lives a few seconds and is never logged on to.
+expected_detections:
+  - technique: "T1098"
+    rule: Sigma rule sigma/windows/net_add_local_administrator.yml   # matches net.exe and the net1.exe it hands over to
+    min_count: 2
+    tolerance: 0
+  - technique: "T1136.001"
+    rule: check_account_creation_persistence   # crates/rules/src/stateless/persistence.rs, Security log event 4720
+    min_count: 1
+    tolerance: 0
+notes: >
+  Lab: Windows 11 Enterprise (build 26200) under libvirt, agent `94ae6444`, 2026-11-28, three runs of three: two T1098 and one T1136.001. Two for one command because net.exe runs
+  net1.exe with the same arguments and the Sigma rule lists both images: a duplicate of the
+  agent's, kept in the count so the run is exact. The group is addressed by the name its SID
+  has on the host; the Sigma rule knows that name in five languages only.
