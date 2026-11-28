@@ -1,0 +1,17 @@
+name: lsass-open
+platform: windows
+script: lsass-open.ps1
+simulates: >
+  Credential access through LSASS memory (T1003.001): one OpenProcess on the system's
+  lsass.exe with PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_VM_READ, the mask a dumper's
+  first step asks for, then CloseHandle. Nothing is read and nothing is written.
+expected_detections:
+  - technique: "T1003.001"
+    rule: LSASS-ACCESS   # crates/rules/src/lsass.rs, on the sensor's ProcessAccess event
+    min_count: 1
+    tolerance: 0
+notes: >
+  Lab: Windows 11 Enterprise (build 26200) under libvirt, agent `679b7234`, 2026-11-28, three
+  runs: one alert each, for powershell.exe, access 0x1010. There the open is denied (status
+  0xc0000022) and the alert says so; on a host that grants it the alert is the same technique,
+  one severity higher. One alert per caller per five minutes, whatever the outcome.
