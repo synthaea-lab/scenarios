@@ -1,0 +1,13 @@
+name: create-account-persistence
+platform: windows
+script: create-account-persistence.ps1
+simulates: >
+  Persistence through a local account (T1136.001): three `net user /add` of accounts with
+  random passwords, in no privileged group, deleted at the end.
+expected_detections:
+  - technique: "T1136.001"
+    rule: check_account_creation_persistence   # crates/rules/src/stateless/persistence.rs, Security log event 4720
+    min_count: 3
+    tolerance: 0
+notes: >
+  Lab: Windows 11 Enterprise (build 26200) under libvirt, agent `3ab443c2` and later, 2026-11-28: one alert per account. Needs the Security log, so an elevated session.

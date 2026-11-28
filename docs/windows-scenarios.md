@@ -1,17 +1,18 @@
 # Windows scenarios
 
 The Windows scenarios are PowerShell scripts that run on a stock **Windows PowerShell 5.1**,
-under any display language. They have no sidecars yet: each script's header states what must
-fire, and the rig's Windows catalog,
+under any display language. The four default ones have a sidecar (`<name>.yaml`, the same
+[format](sidecar-format.md) as the Linux scenarios), which the rig's Windows runner reads. The
+two opt-in ones (`bits-job`, `windows-container`) check themselves and have none: the rig's
+Windows catalog,
 [`runner/scenarios-windows.conf`](https://github.com/synthaea-lab/rig/blob/main/runner/scenarios-windows.conf),
-carries the same expectations in its `expect` column (`technique:min_count:tolerance`). Once a
-scenario gains a sidecar, the runner reads the sidecar instead.
+carries what `bits-job` must raise in its `expect` column.
 
 ## The scenarios
 
 | Scenario | Stimulus | Expected | Agent source |
 | --- | --- | --- | --- |
-| [`encoded-powershell.ps1`](../scenarios/encoded-powershell.ps1) | `-Iterations` (default 3) `powershell.exe -EncodedCommand` runs of a payload that decodes to `Write-Host hello` | `T1059.001`, one per iteration | ETW process start, command-line rule |
+| [`encoded-powershell.ps1`](../scenarios/encoded-powershell.ps1) | `-Iterations` (default 3) `powershell.exe -EncodedCommand` runs of a payload that decodes to `Write-Host hello` | `T1059.001` and the Sigma `T1059.001/T1027`, one each per iteration, and one `T1059` self-spawn | ETW process start, command-line rule, Sigma content |
 | [`scheduled-task-persistence.ps1`](../scenarios/scheduled-task-persistence.ps1) | `schtasks.exe /Create` of tasks that run `notepad.exe` 70 years from now, deleted at the end | `T1053.005`, one per task | Security log event 4698 |
 | [`service-install-persistence.ps1`](../scenarios/service-install-persistence.ps1) | `sc.exe create` of demand-start services pointing at `notepad.exe`, deleted at the end | `T1543.003`, one per service | System log event 7045 |
 | [`create-account-persistence.ps1`](../scenarios/create-account-persistence.ps1) | `net user /add` of local accounts with random passwords, outside any privileged group, deleted at the end | `T1136.001`, one per account | Security log event 4720 |

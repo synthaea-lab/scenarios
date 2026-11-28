@@ -1,0 +1,17 @@
+name: scheduled-task-persistence
+platform: windows
+script: scheduled-task-persistence.ps1
+simulates: >
+  Persistence through a scheduled task (T1053.005): three `schtasks.exe /Create` of tasks that
+  would run `notepad.exe` seventy years from now, deleted at the end. Nothing they schedule
+  ever runs.
+expected_detections:
+  - technique: "T1053.005"
+    rule: check_scheduled_task_persistence   # crates/rules/src/stateless/persistence.rs, Security log event 4698
+    min_count: 3
+    tolerance: 0
+notes: >
+  Lab: Windows 11 Enterprise (build 26200) under libvirt, agent `3ab443c2` and later, 2026-11-28: one alert per task. Needs the Security log, so an elevated session. Before
+  agent#412 a run taken right after a boot could show a fourth T1053.005: Windows' Program
+  Compatibility Assistant rewriting its own task, which the task-update rule took for a
+  hijack.

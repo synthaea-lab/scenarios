@@ -33,7 +33,7 @@ notes: >
 | Field | Type | Required by | Meaning |
 | --- | --- | --- | --- |
 | `name` | string | ML | The scenario name: the file stem, without extension. The ML pipeline records it and later finds the sidecar again as `<scenarios dir>/<name>.yaml`, so it must equal the stem |
-| `platform` | string | none | `linux` in every current sidecar. Documentation; no parser reads it |
+| `platform` | string | none | `linux` or `windows`. Documentation; no parser reads it |
 | `script` | string | none | The script's file name (`beacon.sh`). Documentation; runners derive the script from the sidecar's stem |
 | `simulates` | string | none | One or two sentences: what the scenario does |
 | `expected_detections` | list | rig, ML | One entry per expected alert technique (below). Must be non-empty: the rig's catalog check rejects a cataloged scenario whose sidecar yields no expectation, the ML loader raises on a missing key, and the ML robustness evaluation refuses an empty list |
