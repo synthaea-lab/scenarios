@@ -40,24 +40,64 @@ function Invoke-Native {
     }
 }
 
+# What Invoke-NativeAttempt returns when Windows refused to start the tool: no exit code a
+# tool can return (those are 0 and up to 32 bits, never this text).
+$StartRefused = "start refused"
+
+# ERROR_ACCESS_DENIED.
+$AccessDenied = 5
+
 function Invoke-NativeAttempt {
     <#
     .SYNOPSIS
         Runs a native tool whose command line is the point and whose failure is intended (a
-        save to a path that cannot exist, a delete of something that does not exist): one
-        empty line on stdin, output discarded, the exit code returned.
+        save to a path that cannot exist, a delete of something that does not exist): no
+        input, output discarded, the exit code returned.
 
-        The tool reports its failure on stderr, which Windows PowerShell 5.1 turns into a
-        terminating error under "Stop". So the preference is "Continue" here, in this
-        function's scope only; the caller's stays as it was.
+        Returns $StartRefused when Windows refuses to start the tool at all. In the lab
+        (2026-11-28) `reg.exe save HKLM\SECURITY` was refused with "Access is denied" in 7 runs
+        of 12, while Microsoft Defender logged detections (events 1116 and 1117).
+        The refused start is still a process creation the agent reports, command line
+        included, so for these scenarios it is one more way the attempt fails.
+
+        The tool is started with one CreateProcess call, not through the call operator: on
+        such a refusal `& tool` starts the tool a second time (seen as a second process 230 ms
+        later, its command line carrying the program path twice), and a scenario that counts
+        alerts per command then counts one too many.
     #>
     param(
         [Parameter(Mandatory)][string]$FilePath,
         [string[]]$Arguments = @()
     )
-    $ErrorActionPreference = "Continue"
-    "" | & $FilePath @Arguments 2>&1 | Out-Null
-    $LASTEXITCODE
+    $start = New-Object System.Diagnostics.ProcessStartInfo
+    $start.FileName = $FilePath
+    $start.Arguments = ($Arguments | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }) -join " "
+    $start.UseShellExecute = $false
+    $start.CreateNoWindow = $true
+    $start.RedirectStandardInput = $true
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardError = $true
+    try {
+        $process = [System.Diagnostics.Process]::Start($start)
+    }
+    catch [System.ComponentModel.Win32Exception] {
+        # Only "access denied": a tool that is not there is a mistake in the scenario.
+        if ($_.Exception.NativeErrorCode -ne $AccessDenied) { throw }
+        return $StartRefused
+    }
+    try {
+        $process.StandardInput.Close()
+        # Both streams are drained, one of them asynchronously: a tool that fills the pipe
+        # nobody reads never exits.
+        $errors = $process.StandardError.ReadToEndAsync()
+        [void]$process.StandardOutput.ReadToEnd()
+        [void]$errors.Result
+        $process.WaitForExit()
+        $process.ExitCode
+    }
+    finally {
+        $process.Dispose()
+    }
 }
 
 function Invoke-NativeCleanup {

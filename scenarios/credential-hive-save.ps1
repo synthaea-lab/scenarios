@@ -23,6 +23,10 @@
 
     The script fails if reg.exe succeeds: that would mean a hive was written.
 
+    Microsoft Defender may refuse to start reg.exe for a hive (it did for SAM or SECURITY
+    in 7 lab runs of 10). The refused start is still reported by the agent, command line
+    included, so the alert count is the same.
+
 .LINK
     ATT&CK T1003.002 -- https://attack.mitre.org/techniques/T1003/002/
 #>
@@ -45,7 +49,7 @@ foreach ($hive in @("SAM", "SECURITY", "SYSTEM")) {
     if ($exit -eq 0 -or (Test-Path -LiteralPath $target)) {
         throw "reg.exe saved HKLM\$hive to $target, which must not happen: remove that file"
     }
-    Write-Host "  reg save HKLM\$hive refused (exit code $exit), as intended"
+    Write-Host "  reg save HKLM\$hive refused ($exit), as intended"
     Start-Sleep -Seconds 1
 }
 

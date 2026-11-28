@@ -140,6 +140,18 @@ foreach ($script in ($scripts | Where-Object { $_ -like "scenarios/*.ps1" -and $
     Assert-That "$script sets Set-StrictMode -Version Latest at top level" $strict
 }
 
+# Invoke-NativeAttempt, against whichever shell this platform has: the exit code comes back,
+# a failing tool that writes to both streams neither throws nor hangs, and an argument with a
+# space stays one argument.
+$shell, $run = if ($IsWindows -or $env:OS -eq "Windows_NT") { "cmd.exe", "/c" } else { "sh", "-c" }
+Assert-That "Invoke-NativeAttempt returns a failing tool's exit code" `
+    ((Invoke-NativeAttempt $shell @($run, "echo out & echo err 1>&2 & exit 7")) -eq 7)
+$missingToolThrew = $false
+try { Invoke-NativeAttempt "synthaea-no-such-tool" | Out-Null } catch { $missingToolThrew = $true }
+Assert-That "Invoke-NativeAttempt throws for a tool that does not exist" $missingToolThrew
+Assert-That "Invoke-NativeAttempt returns 0 for a tool that succeeds" `
+    ((Invoke-NativeAttempt $shell @($run, "exit 0")) -eq 0)
+
 if ($failures) {
     Write-Host "$failures check(s) failed"
     exit 1
