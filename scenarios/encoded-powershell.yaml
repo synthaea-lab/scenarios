@@ -1,0 +1,26 @@
+name: encoded-powershell
+platform: windows
+script: encoded-powershell.ps1
+simulates: >
+  PowerShell run with a Base64-encoded command (T1059.001, with T1027 for the encoding):
+  three `powershell.exe -EncodedCommand` invocations of a payload that decodes to
+  `Write-Host hello`. Benign by construction: nothing but that line runs.
+expected_detections:
+  - technique: "T1059.001"
+    rule: check_encoded_powershell   # crates/rules/src/stateless/execution.rs, on the ETW command line
+    min_count: 3
+    tolerance: 0
+  - technique: "T1059.001/T1027"
+    rule: Sigma rule sigma/windows/powershell_encoded.yml   # the rules repository; matches each invocation too
+    min_count: 3
+    tolerance: 0
+  - technique: "T1059"
+    rule: self-spawn   # crates/rules/src/state.rs: three children of one name under one parent within 30 s
+    min_count: 1
+    tolerance: 0
+notes: >
+  Lab: Windows 11 Enterprise (build 26200) under libvirt, agent `3ab443c2` and later, 2026-11-28. Every run gives three T1059.001, three T1059.001/T1027 and one T1059: the
+  built-in rule and the Sigma rule both match each invocation, and the third `powershell.exe`
+  child of the scenario's own shell raises the self-spawn alert. Two alerts for one invocation
+  is a known duplication between the built-in rule and the Sigma content, not a fault of the
+  scenario.

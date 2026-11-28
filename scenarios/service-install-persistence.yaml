@@ -1,0 +1,13 @@
+name: service-install-persistence
+platform: windows
+script: service-install-persistence.ps1
+simulates: >
+  Persistence through a Windows service (T1543.003): three `sc.exe create` of demand-start
+  services whose image is `notepad.exe`, deleted at the end. The services are never started.
+expected_detections:
+  - technique: "T1543.003"
+    rule: check_service_install_persistence   # crates/rules/src/stateless/persistence.rs, System log event 7045
+    min_count: 3
+    tolerance: 0
+notes: >
+  Lab: Windows 11 Enterprise (build 26200) under libvirt, agent `3ab443c2` and later, 2026-11-28: one alert per service.
