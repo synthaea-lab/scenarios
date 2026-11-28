@@ -1,7 +1,7 @@
 # Windows scenarios
 
 The Windows scenarios are PowerShell scripts that run on a stock **Windows PowerShell 5.1**,
-under any display language. The four default ones have a sidecar (`<name>.yaml`, the same
+under any display language. The seven default ones have a sidecar (`<name>.yaml`, the same
 [format](sidecar-format.md) as the Linux scenarios), which the rig's Windows runner reads. The
 two opt-in ones (`bits-job`, `windows-container`) check themselves and have none: the rig's
 Windows catalog,
@@ -16,6 +16,9 @@ carries what `bits-job` must raise in its `expect` column.
 | [`scheduled-task-persistence.ps1`](../scenarios/scheduled-task-persistence.ps1) | `schtasks.exe /Create` of tasks that run `notepad.exe` 70 years from now, deleted at the end | `T1053.005`, one per task | Security log event 4698 |
 | [`service-install-persistence.ps1`](../scenarios/service-install-persistence.ps1) | `sc.exe create` of demand-start services pointing at `notepad.exe`, deleted at the end | `T1543.003`, one per service | System log event 7045 |
 | [`create-account-persistence.ps1`](../scenarios/create-account-persistence.ps1) | `net user /add` of local accounts with random passwords, outside any privileged group, deleted at the end | `T1136.001`, one per account | Security log event 4720 |
+| [`credential-hive-save.ps1`](../scenarios/credential-hive-save.ps1) | `reg.exe save` of the SAM, SECURITY and SYSTEM hives to a directory that does not exist, so nothing is written | `T1003.002/T1003.004`, one per hive | ETW process start, Sigma content |
+| [`recovery-inhibit.ps1`](../scenarios/recovery-inhibit.ps1) | `vssadmin.exe delete shadows` of a shadow copy that does not exist | `T1490`, one per invocation | ETW process start, command-line rule |
+| [`local-admin-add.ps1`](../scenarios/local-admin-add.ps1) | A demo account created, added to the local Administrators group with `net localgroup`, removed and deleted | `T1098` twice (`net.exe` and `net1.exe`), `T1136.001` once | ETW process start, Sigma content; Security log event 4720 |
 | [`bits-job.ps1`](../scenarios/bits-job.ps1) | `bitsadmin /transfer` of a `whoami.exe` copy from a loopback HTTP listener into `%TEMP%`, then run | Two `bits_job` events, one `T1197` alert | ETW Bits-Client provider |
 | [`windows-container.ps1`](../scenarios/windows-container.ps1) | Processes in a process-isolated container (a long-lived one, and `hostname.exe` through `docker exec`) and one on the host | No alert: container processes carry the container id, the host process none | ETW process start, container attribution |
 

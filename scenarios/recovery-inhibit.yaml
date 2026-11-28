@@ -1,0 +1,14 @@
+name: recovery-inhibit
+platform: windows
+script: recovery-inhibit.ps1
+simulates: >
+  Inhibiting system recovery (T1490): three `vssadmin.exe delete shadows` aimed at a shadow
+  copy identifier no shadow copy has (all zeroes). vssadmin finds nothing and deletes
+  nothing; ransomware runs the same command with /all.
+expected_detections:
+  - technique: "T1490"
+    rule: check_recovery_inhibit   # crates/rules/src/stateless/impact.rs, on the command line
+    min_count: 3
+    tolerance: 0
+notes: >
+  Lab: Windows 11 Enterprise (build 26200) under libvirt, agent `94ae6444`, 2026-11-28, three runs of three: one alert per invocation.
