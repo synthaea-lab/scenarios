@@ -1,0 +1,23 @@
+name: remote-create-attempt
+platform: windows
+script: remote-create-attempt.ps1
+simulates: >
+  Lateral movement by remote task and remote service creation: `schtasks /create /s <host>
+  ... /ru SYSTEM` (T1053.005) and `sc.exe \\<host> create ... binPath= "cmd.exe /c ..."`
+  (T1543.003), aimed at a host name under the reserved .invalid domain. Both tools fail
+  before anything is created.
+expected_detections:
+  - technique: "T1053.005"
+    rule: Sigma rule sigma/windows/remote_scheduled_task_system.yml   # the rules repository
+    min_count: 1
+    tolerance: 0
+  - technique: "T1543.003"
+    rule: Sigma rules sigma/windows/remote_service_shell_command.yml and service_created_with_shell_binpath.yml   # a remote create matches both
+    min_count: 2
+    tolerance: 0
+notes: >
+  Lab: Windows 11 Enterprise (build 26200) under libvirt, agent `679b7234`, 2026-11-29, three
+  runs: T1053.005 once and T1543.003 twice each. Two T1543.003 for one command because a
+  remote service create matches both the remote rule and the local one
+  (service_created_with_shell_binpath.yml), as the remote rule's own description says. Both
+  tools fail on the name, which never resolves, so no task or service exists anywhere.
