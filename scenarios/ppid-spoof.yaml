@@ -10,15 +10,15 @@ simulates: >
   raises nothing.
 expected_detections:
   - technique: "T1134.004"
-    rule: parent-process-spoof   # none yet: the sensor reads ParentProcessID, not the record-header creator (crates/sensors/windows/etw/src/providers.rs)
+    rule: check_parent_pid_spoof   # crates/rules/src/stateless/privilege_escalation.rs: raised when the claimed parent differs from the record-header creator
     min_count: 1
     tolerance: 0
 notes: >
-  CONFIRMED GAP (agent#32), live-tested 2026-11-30 on win11 (build 10.0.26200), agent d5f6a518:
-  T1134.004 fired 0x (FAIL when run by name = the finding). The Windows ETW sensor fills the
-  exec event's ppid from the Kernel-Process ProcessStart ParentProcessID, which a reparented
-  child controls (PROC_THREAD_ATTRIBUTE_PARENT_PROCESS), and does not compare it with the
-  record-header creator the kernel also supplies, so the child is attributed to the spoofed
-  parent and no T1134.004 is raised (crates/sensors/windows/etw/src/providers.rs). Tracked in
-  agent#32 / agent#91. set=gap: kept out of the gated default run; flips to PASS when the sensor
-  attributes the true creator.
+  Gap CLOSED in agent#444. Re-tested 2026-11-30 on win11 (build 10.0.26200), agent f75d6957:
+  PASS, T1134.004 x1. The ETW sensor now compares the Kernel-Process ProcessStart
+  ParentProcessID (which a reparented child controls via PROC_THREAD_ATTRIBUTE_PARENT_PROCESS)
+  with the record-header creator the kernel also supplies; on a mismatch it attributes the child
+  to the true creator and raises T1134.004 naming the spoofed parent, e.g. `created with a
+  spoofed parent -- claims parent pid=4716, but the kernel named pid=2676 as the true creator`.
+  An ordinary process (claimed parent == creator) raises nothing. Promoted from set=gap to
+  set=default. The UAC-elevation reparenting false-positive surface is tracked in agent#91.
