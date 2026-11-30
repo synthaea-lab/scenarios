@@ -1,0 +1,24 @@
+name: ptrace-inject
+platform: linux
+script: ptrace-inject.sh
+simulates: >
+  Process injection through ptrace (T1055.008, Ptrace System Calls): a process attaches to
+  a `sleep` it did not start (PTRACE_ATTACH), reads one word of a writable mapping
+  (PTRACE_PEEKDATA), writes the same word back (PTRACE_POKEDATA) and detaches. The
+  target's memory is unchanged and the target is the scenario's own, killed on exit.
+expected_detections:
+  - technique: "T1055.008"
+    rule: PtraceState::on_ptrace   # crates/rules/src/ptrace_state.rs — a POKE*/SET*REGS*
+                                   # request from a tracer inside its PTRACE_ATTACH or
+                                   # PTRACE_SEIZE of that tracee
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-11-30 on Debian 12 (6.1.0-17-amd64) under VirtualBox, scenario run as
+  root by the rig. The sensor reports the four calls in order from the Python tracer to the
+  `sleep` target: PTRACE_ATTACH (16), PTRACE_PEEKDATA (2), PTRACE_POKEDATA (5),
+  PTRACE_DETACH (17). Agent `f8e4eb7b` (no rule reads PtraceEvent): 0 alerts. Agent with
+  PtraceState: exactly 1 T1055.008 alert naming both pids and PTRACE_POKEDATA. Control run
+  under the same agent, same day: `strace -f`, `gdb` running its own program, `strace -p`
+  and `gdb -p` raised no T1055.008. In the full Debian 12 set run with that agent (24
+  pass, 1 skipped), T1055.008 fired in this scenario only.
