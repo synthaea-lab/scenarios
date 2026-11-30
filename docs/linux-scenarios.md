@@ -43,7 +43,7 @@ above is the current location.
 
 ### `lineage.sh`
 
-[Script](../scenarios/lineage.sh) · [sidecar](../scenarios/lineage.yaml) · `T1059 ×3`
+[Script](../scenarios/linux/lineage.sh) · [sidecar](../scenarios/linux/lineage.yaml) · `T1059 ×3`
 
 A copy of a real shell binary named `/tmp/nginx` runs a shell that runs `id`, three times, one
 second apart. `check_web_server_spawns_shell` fires only if the child's parent pid resolves to the
@@ -65,7 +65,7 @@ Shape decisions, all in [`lib/common.sh`](../lib/common.sh):
 
 ### `lineage-thread-exec.sh`
 
-[Script](../scenarios/lineage-thread-exec.sh) · [sidecar](../scenarios/lineage-thread-exec.yaml) ·
+[Script](../scenarios/linux/lineage-thread-exec.sh) · [sidecar](../scenarios/linux/lineage-thread-exec.yaml) ·
 `T1059 ×3`
 
 `lineage.sh` again, with one change: the shell is exec'd by a second thread. `/tmp/nginx` starts
@@ -85,7 +85,7 @@ thread and cannot see that difference.
 
 ### `argv.sh`
 
-[Script](../scenarios/argv.sh) · [sidecar](../scenarios/argv.yaml) · `T1059.004 ×6`
+[Script](../scenarios/linux/argv.sh) · [sidecar](../scenarios/linux/argv.yaml) · `T1059.004 ×6`
 
 Three `sh -c` one-liners containing `base64 -d`. `check_base64_decode` matches a substring of the
 command line, so it fires only if the agent captured the argument vector. Two processes of each
@@ -97,7 +97,7 @@ stays alive too: the scenario measures capture fidelity, not that race.
 
 ### `argv-padding.sh`
 
-[Script](../scenarios/argv-padding.sh) · [sidecar](../scenarios/argv-padding.yaml) ·
+[Script](../scenarios/linux/argv-padding.sh) · [sidecar](../scenarios/linux/argv-padding.yaml) ·
 `T1027.010 ×1`
 
 Runs `sh -c` with a script of about 12 KiB: 8 KiB of no-op `:` padding, the command, then 4 KiB
@@ -110,7 +110,7 @@ there is no alert.
 
 ### `encoded-stager.sh`
 
-[Script](../scenarios/encoded-stager.sh) · [sidecar](../scenarios/encoded-stager.yaml) ·
+[Script](../scenarios/linux/encoded-stager.sh) · [sidecar](../scenarios/linux/encoded-stager.yaml) ·
 `T1059.004 ×1`
 
 Writes a base64 blob to a file in a fresh `mktemp -d` directory, decodes it with
@@ -122,7 +122,7 @@ a second match that would come and go between runs.
 
 ### `ld-preload-hijack.sh`
 
-[Script](../scenarios/ld-preload-hijack.sh) · [sidecar](../scenarios/ld-preload-hijack.yaml) ·
+[Script](../scenarios/linux/ld-preload-hijack.sh) · [sidecar](../scenarios/linux/ld-preload-hijack.yaml) ·
 `T1574.006 ×1` · needs `cc`
 
 Compiles a shared object whose only code is a constructor that writes a marker file, then runs
@@ -139,7 +139,7 @@ The script warns if the marker is missing, which means the library did not load.
 
 ### `ld-audit-hijack.sh`
 
-[Script](../scenarios/ld-audit-hijack.sh) · [sidecar](../scenarios/ld-audit-hijack.yaml) ·
+[Script](../scenarios/linux/ld-audit-hijack.sh) · [sidecar](../scenarios/linux/ld-audit-hijack.yaml) ·
 `T1574.006 ×1` · `cc`; glibc for the library to load
 
 Compiles an rtld-audit library whose only entry point, `la_version`, writes a marker file, then
@@ -152,7 +152,7 @@ the variable is still captured, but the script warns that the marker is missing.
 
 ### `pid-reuse.sh`
 
-[Script](../scenarios/pid-reuse.sh) · [sidecar](../scenarios/pid-reuse.yaml) · `T1486 ×1` · root,
+[Script](../scenarios/linux/pid-reuse.sh) · [sidecar](../scenarios/linux/pid-reuse.yaml) · `T1486 ×1` · root,
 `python3`
 
 The mass-rename rule exempts a real `sed -i.bak`, which legitimately renames many files. To do so
@@ -173,7 +173,7 @@ nothing. The sidecar covers the default `recycled` mode.
 
 ### `beacon.sh`
 
-[Script](../scenarios/beacon.sh) · [sidecar](../scenarios/beacon.yaml) ·
+[Script](../scenarios/linux/beacon.sh) · [sidecar](../scenarios/linux/beacon.yaml) ·
 `T1071/T1041 ×1`, `T1059/T1071 ×1(+20)`, `T1571 ×1` (the scenario's own listener) · needs `nc`
 
 Four `nc` connections to a loopback listener on port 4444, two seconds apart. `check_beacon`
@@ -184,7 +184,7 @@ script as parent and each connects, which also satisfies the correlator's `rule_
 
 ### `respawn-beacon.sh`
 
-[Script](../scenarios/respawn-beacon.sh) · [sidecar](../scenarios/respawn-beacon.yaml) ·
+[Script](../scenarios/linux/respawn-beacon.sh) · [sidecar](../scenarios/linux/respawn-beacon.yaml) ·
 `T1071/T1041 ×1`, `T1059/T1071 ×1(+20)`, `T1571 ×1` (the scenario's own listener) · needs `nc`
 
 A listener on port 4445 that restarts after every accepted connection, each time as a new pid,
@@ -195,7 +195,7 @@ a new pid per respawn does not hide the pattern.
 
 ### `dropper-chain.sh`
 
-[Script](../scenarios/dropper-chain.sh) · [sidecar](../scenarios/dropper-chain.yaml) ·
+[Script](../scenarios/linux/dropper-chain.sh) · [sidecar](../scenarios/linux/dropper-chain.yaml) ·
 `T1105/T1059/T1071 ×1` · needs `nc`, `curl`
 
 `curl -o` downloads from a loopback HTTP responder into a fresh `mktemp` file under `/tmp`. One
@@ -207,7 +207,7 @@ not the path.
 
 ### `download-exec.sh`
 
-[Script](../scenarios/download-exec.sh) · [sidecar](../scenarios/download-exec.yaml) ·
+[Script](../scenarios/linux/download-exec.sh) · [sidecar](../scenarios/linux/download-exec.yaml) ·
 `T1105 ×2`, `T1105/T1059/T1071 ×1`, `T1059/T1071 ×1` · needs `curl`, `python3`, `cmp`
 
 `curl -o` downloads a two-line shell script from a loopback `python3 -m http.server` into a fresh
@@ -226,7 +226,7 @@ served: content from a listener it did not start is never executed.
 
 ### `bind-shell.sh`
 
-[Script](../scenarios/bind-shell.sh) · [sidecar](../scenarios/bind-shell.yaml) ·
+[Script](../scenarios/linux/bind-shell.sh) · [sidecar](../scenarios/linux/bind-shell.yaml) ·
 `T1571 ×1`, `T1059/T1071 ×1` · needs `nc`
 
 An interactive `sh` wired to a listening `nc` on `127.0.0.1:4445` through a FIFO (portable across
@@ -242,7 +242,7 @@ Start the agent before this scenario: a listener present at startup is baseline 
 
 ### `dns-exfil.sh`
 
-[Script](../scenarios/dns-exfil.sh) · [sidecar](../scenarios/dns-exfil.yaml) ·
+[Script](../scenarios/linux/dns-exfil.sh) · [sidecar](../scenarios/linux/dns-exfil.yaml) ·
 `T1048.003/T1071.004 ×1` · needs `python3`, glibc, agent flag `--enable-dns-capture`
 
 Sixteen lookups of 36-character random labels under `tunnel.example.invalid` (never resolves), 0.3
@@ -264,7 +264,7 @@ glibc only.
 
 ### `persistence-write.sh`
 
-[Script](../scenarios/persistence-write.sh) · [sidecar](../scenarios/persistence-write.yaml) ·
+[Script](../scenarios/linux/persistence-write.sh) · [sidecar](../scenarios/linux/persistence-write.yaml) ·
 `T1546.004 ×2`
 
 Appends a marked comment line to `~/.bashrc` and restores the file on exit.
@@ -280,7 +280,7 @@ busybox ones.
 
 ### `profile-d-write.sh`
 
-[Script](../scenarios/profile-d-write.sh) · [sidecar](../scenarios/profile-d-write.yaml) ·
+[Script](../scenarios/linux/profile-d-write.sh) · [sidecar](../scenarios/linux/profile-d-write.yaml) ·
 `T1546.004 ×1` · root
 
 Writes one comment line to `/etc/profile.d/synthaea-scenario-<pid>.marker`, then removes it. This
@@ -293,7 +293,7 @@ does not watch.
 
 ### `ptrace-inject.sh`
 
-[Script](../scenarios/ptrace-inject.sh) · [sidecar](../scenarios/ptrace-inject.yaml) ·
+[Script](../scenarios/linux/ptrace-inject.sh) · [sidecar](../scenarios/linux/ptrace-inject.yaml) ·
 `T1055.008 ×1` · root, `python3`
 
 Starts a `sleep` as the target; a Python sibling attaches to it (`PTRACE_ATTACH`), reads one word of
@@ -306,7 +306,7 @@ and the script checks that it is still alive afterwards. Root is needed because 
 
 ### `log-clear.sh`
 
-[Script](../scenarios/log-clear.sh) · [sidecar](../scenarios/log-clear.yaml) · `T1070.002 ×1` ·
+[Script](../scenarios/linux/log-clear.sh) · [sidecar](../scenarios/linux/log-clear.yaml) · `T1070.002 ×1` ·
 root
 
 Creates `/var/log/synthaea-scenario-test.log` and deletes it. `check_log_file_delete` fires on a
@@ -317,7 +317,7 @@ a second `unlink` would be a second alert. The exec-side sibling is
 
 ### `journald-vacuum.sh`
 
-[Script](../scenarios/journald-vacuum.sh) · [sidecar](../scenarios/journald-vacuum.yaml) ·
+[Script](../scenarios/linux/journald-vacuum.sh) · [sidecar](../scenarios/linux/journald-vacuum.yaml) ·
 `T1070.002 ×1` · needs `journalctl` (a systemd distro)
 
 Runs `journalctl -D <dir> --vacuum-time=1s` against a journal directory it creates. On the system
@@ -328,7 +328,7 @@ T1070.002 a second scenario, through a second rule.
 
 ### `systemd-unit-start.sh`
 
-[Script](../scenarios/systemd-unit-start.sh) · [sidecar](../scenarios/systemd-unit-start.yaml) ·
+[Script](../scenarios/linux/systemd-unit-start.sh) · [sidecar](../scenarios/linux/systemd-unit-start.yaml) ·
 `T1543.002 ×2` · needs root and `systemctl`
 
 Writes a oneshot unit that runs `/bin/true` under `/etc/systemd/system/`, starts it, and removes
@@ -342,7 +342,7 @@ it: before 2026-11-28 every unit alerted the first time the agent saw it start.
 
 ### `kernel-module-load.sh`
 
-[Script](../scenarios/kernel-module-load.sh) · [sidecar](../scenarios/kernel-module-load.yaml) ·
+[Script](../scenarios/linux/kernel-module-load.sh) · [sidecar](../scenarios/linux/kernel-module-load.yaml) ·
 `T1547.006 ×1` · root, `insmod` (kmod)
 
 Copies the distribution's own `dummy` module into a fresh directory under `/tmp`, loads that copy
@@ -355,7 +355,7 @@ is already loaded, so it never unloads a module the host uses.
 
 ### `timestomp-linux.sh`
 
-[Script](../scenarios/timestomp-linux.sh) · [sidecar](../scenarios/timestomp-linux.yaml) ·
+[Script](../scenarios/linux/timestomp-linux.sh) · [sidecar](../scenarios/linux/timestomp-linux.yaml) ·
 `T1070.006 ×3` · needs `python3`, the BPF LSM active and kernel 6.3 or later
 
 Sets file times explicitly three ways (`touch -d`, Python `os.utime`, `touch -m -d`), then makes
@@ -368,7 +368,7 @@ in kernel 6.3, which is why the rig skips older kernels.
 
 ### `signal.sh`
 
-[Script](../scenarios/signal.sh) · [sidecar](../scenarios/signal.yaml) · `T1562.001 ×2` · root
+[Script](../scenarios/linux/signal.sh) · [sidecar](../scenarios/linux/signal.yaml) · `T1562.001 ×2` · root
 
 Tests the signal probe's kernel-side filter and the tamper rule on top of it
 ([signals](https://github.com/synthaea-lab/agent/blob/main/docs/sensors/linux/signals.md)). The
@@ -394,7 +394,7 @@ restart the agent.
 
 ### `ransomware-rename-burst.sh`
 
-[Script](../scenarios/ransomware-rename-burst.sh) · [sidecar](../scenarios/ransomware-rename-burst.yaml) ·
+[Script](../scenarios/linux/ransomware-rename-burst.sh) · [sidecar](../scenarios/linux/ransomware-rename-burst.yaml) ·
 `T1486 ×1` · needs `python3`
 
 Renames 22 empty files from `file<n>.docx` to `file<n>.docx.locked` in a fresh directory under
@@ -411,7 +411,7 @@ the sensor's special handling of `/tmp`.
 
 ### `ransomware-reflex.sh`
 
-[Script](../scenarios/ransomware-reflex.sh) · [sidecar](../scenarios/ransomware-reflex.yaml) ·
+[Script](../scenarios/linux/ransomware-reflex.sh) · [sidecar](../scenarios/linux/ransomware-reflex.yaml) ·
 `T1083 ×1(+2)`, `T1486 ×1(+3)`, `RESPONSE-KILL ×1(+2)` · `python3`; `[deception] canary_dirs`
 and `CANARY_DIR`; `EXPECT`; opt-in in the rig
 
@@ -434,10 +434,10 @@ or when no canary is present. The encryptor is a single process because the join
 
 ### `response.sh`
 
-[Script](../scenarios/response.sh) · [sidecar](../scenarios/response.yaml) ·
+[Script](../scenarios/linux/response.sh) · [sidecar](../scenarios/linux/response.yaml) ·
 `BAYES ×1(+2)`, `RESPONSE-KILL ×1(+5)`, `RESPONSE-QUARANTINE ×1(+5)`, and one each of `YARA`,
 `T1059/T1036`, `T1059.004/T1071`, `T1059/T1071`, `T1071/T1041`, `T1571` · `nc`;
-[`response-marker.yar`](../scenarios/response-marker.yar) in the content; `EXPECT`
+[`response-marker.yar`](../scenarios/linux/response-marker.yar) in the content; `EXPECT`
 
 Writes `/tmp/synthaea-response-payload.bin` containing the marker string
 `SYNTHAEA-RESPONSE-SCENARIO-MARKER`, which the bundled YARA rule matches, then drops a copy of the shell in `/tmp` and runs it as one
@@ -468,7 +468,7 @@ the services.
 
 ### `mysql-failed-login.sh`
 
-[Script](../scenarios/mysql-failed-login.sh) · [sidecar](../scenarios/mysql-failed-login.yaml) ·
+[Script](../scenarios/linux/mysql-failed-login.sh) · [sidecar](../scenarios/linux/mysql-failed-login.yaml) ·
 `T1110 ×1`
 
 Six failed logins to `127.0.0.1:3306` as a made-up user (`edr_lab_victim` by default). The agent
@@ -479,7 +479,7 @@ by default, and MySQL 8 needs `log_error_verbosity = 3` to log the denials.
 
 ### `web-webshell.sh`
 
-[Script](../scenarios/web-webshell.sh) · [sidecar](../scenarios/web-webshell.yaml) ·
+[Script](../scenarios/linux/web-webshell.sh) · [sidecar](../scenarios/linux/web-webshell.yaml) ·
 `T1505.003 ×1`, `T1059 ×1` · nginx or Apache on port 80, `curl`; an `access_combined` source
 
 Sends one request per access-log signature (SQL injection, path traversal, scanner user agent)
@@ -493,7 +493,7 @@ requests are read first and do not pair. The fake parent raises `T1059` through
 
 ### `web-webshell-php.sh`
 
-[Script](../scenarios/web-webshell-php.sh) · [sidecar](../scenarios/web-webshell-php.yaml) ·
+[Script](../scenarios/linux/web-webshell-php.sh) · [sidecar](../scenarios/linux/web-webshell-php.yaml) ·
 `T1505.003 ×1`, `T1059 ×1` · root, Apache with PHP-FPM on port 80, `curl`; an `access_combined`
 source
 
@@ -503,7 +503,7 @@ worker spawns the shell. It exits 1 if the server does not execute PHP.
 
 ### `web-custom-logformat.sh`
 
-[Script](../scenarios/web-custom-logformat.sh) · [sidecar](../scenarios/web-custom-logformat.yaml) ·
+[Script](../scenarios/linux/web-custom-logformat.sh) · [sidecar](../scenarios/linux/web-custom-logformat.yaml) ·
 `LOG-SOURCE ×1` · an Apache vhost on port 8081 with a custom `LogFormat`, declared as
 `access_combined`
 
@@ -516,7 +516,7 @@ wait makes sure a poll runs after the window closes.
 
 ### `prevalence-lineage.sh`
 
-[Script](../scenarios/prevalence-lineage.sh) · [sidecar](../scenarios/prevalence-lineage.yaml) ·
+[Script](../scenarios/linux/prevalence-lineage.sh) · [sidecar](../scenarios/linux/prevalence-lineage.yaml) ·
 `T1059 ×3` · `TAG`; agents enrolled with a [control plane](https://github.com/synthaea-lab/server)
 
 The `lineage.sh` chain, from `/tmp/prevalence-<TAG>/nginx`. The agent alerts locally as in
@@ -529,7 +529,7 @@ host". The sidecar asserts only the local alert; the fleet half is read on the s
 
 | File | What it checks | How to run |
 | --- | --- | --- |
-| [`pending-syscall-exit-exec.c`](../scenarios/pending-syscall-exit-exec.c) | A negative case for the syscall-exit probes: a thread calls `execve` while the leader is blocked in `accept(2)`. The captured events must show an `ExecEvent` for `/bin/true` under the printed pid and no `SocketAccept` for it | `gcc -O2 -Wall -Wextra -pthread scenarios/pending-syscall-exit-exec.c -o pending-syscall-exit-exec`, then run it as root with the agent capturing events |
-| [`v652-beacon.rs`](../scenarios/v652-beacon.rs) | The kill gate's exemption for service binaries: a dependency-free binary that tries a TCP connection to `127.0.0.1:4444` every second, 90 times. Installed under a trusted path (`/usr/libexec/v652-beacon`) and run as a systemd unit's `ExecStart`, its main process has parent pid 1, the case the [kill gate](https://github.com/synthaea-lab/agent/blob/main/docs/response.md#the-kill-gate) protects, unlike a shell or interpreter | `rustc -O scenarios/v652-beacon.rs`, then install it and a unit on the test machine |
+| [`pending-syscall-exit-exec.c`](../scenarios/linux/pending-syscall-exit-exec.c) | A negative case for the syscall-exit probes: a thread calls `execve` while the leader is blocked in `accept(2)`. The captured events must show an `ExecEvent` for `/bin/true` under the printed pid and no `SocketAccept` for it | `gcc -O2 -Wall -Wextra -pthread scenarios/linux/pending-syscall-exit-exec.c -o pending-syscall-exit-exec`, then run it as root with the agent capturing events |
+| [`v652-beacon.rs`](../scenarios/linux/v652-beacon.rs) | The kill gate's exemption for service binaries: a dependency-free binary that tries a TCP connection to `127.0.0.1:4444` every second, 90 times. Installed under a trusted path (`/usr/libexec/v652-beacon`) and run as a systemd unit's `ExecStart`, its main process has parent pid 1, the case the [kill gate](https://github.com/synthaea-lab/agent/blob/main/docs/response.md#the-kill-gate) protects, unlike a shell or interpreter | `rustc -O scenarios/linux/v652-beacon.rs`, then install it and a unit on the test machine |
 
 Neither has a sidecar or a rig catalog row; both are judged by reading the agent's output.

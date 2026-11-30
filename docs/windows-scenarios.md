@@ -21,22 +21,22 @@ counts in their sidecar `notes`; promote one to `default` only with that evidenc
 
 | Scenario | Stimulus | Expected | Agent source |
 | --- | --- | --- | --- |
-| [`encoded-powershell.ps1`](../scenarios/encoded-powershell.ps1) | `-Iterations` (default 3) `powershell.exe -EncodedCommand` runs of a payload that decodes to `Write-Host hello` | `T1059.001` and the Sigma `T1059.001/T1027`, one each per iteration, and one `T1059` self-spawn | ETW process start, command-line rule, Sigma content |
-| [`scheduled-task-persistence.ps1`](../scenarios/scheduled-task-persistence.ps1) | `schtasks.exe /Create` of tasks that run `notepad.exe` 70 years from now, deleted at the end | `T1053.005`, one per task | Security log event 4698 |
-| [`service-install-persistence.ps1`](../scenarios/service-install-persistence.ps1) | `sc.exe create` of demand-start services pointing at `notepad.exe`, deleted at the end | `T1543.003`, one per service | System log event 7045 |
-| [`create-account-persistence.ps1`](../scenarios/create-account-persistence.ps1) | `net user /add` of local accounts with random passwords, outside any privileged group, deleted at the end | `T1136.001`, one per account | Security log event 4720 |
-| [`credential-hive-save.ps1`](../scenarios/credential-hive-save.ps1) | `reg.exe save` of the SAM, SECURITY and SYSTEM hives to a directory that does not exist, so nothing is written | `T1003.002/T1003.004`, one per hive | ETW process start, Sigma content |
-| [`lsass-open.ps1`](../scenarios/lsass-open.ps1) | One `OpenProcess` on `lsass.exe` with a memory-read right, then `CloseHandle`; nothing is read | `T1003.001`, once | ETW Kernel-Audit-API-Calls (`ProcessAccess`), no driver |
-| [`remote-create-attempt.ps1`](../scenarios/remote-create-attempt.ps1) | `schtasks /create /s <host> ... /ru SYSTEM` and `sc.exe \\<host> create ... binPath= "cmd.exe /c ..."`, aimed at a `.invalid` host name that never resolves | `T1053.005` once, `T1543.003` twice (the remote and the local service rule) | ETW process start, Sigma content |
-| [`recovery-inhibit.ps1`](../scenarios/recovery-inhibit.ps1) | `vssadmin.exe delete shadows` of a shadow copy that does not exist | `T1490`, one per invocation | ETW process start, command-line rule |
-| [`local-admin-add.ps1`](../scenarios/local-admin-add.ps1) | A demo account created, added to the local Administrators group with `net localgroup`, removed and deleted | `T1098` twice (`net.exe` and `net1.exe`), `T1136.001` once | ETW process start, Sigma content; Security log event 4720 |
-| [`bits-job.ps1`](../scenarios/bits-job.ps1) | `bitsadmin /transfer` of a `whoami.exe` copy from a loopback HTTP listener into `%TEMP%`, then run | Two `bits_job` events, one `T1197` alert | ETW Bits-Client provider |
-| [`windows-container.ps1`](../scenarios/windows-container.ps1) | Processes in a process-isolated container (a long-lived one, and `hostname.exe` through `docker exec`) and one on the host | No alert: container processes carry the container id, the host process none | ETW process start, container attribution |
-| [`amsi-bypass.ps1`](../scenarios/amsi-bypass.ps1) | One `powershell.exe -Command` whose script names AMSI internals (assembled from fragments); AMSI scans it. The scanner is left intact -- only the content the detector keys on is presented | `T1562.001`, once | ETW AMSI provider (EID 1101); `amsi.rs` AMSI-tampering rule |
-| [`etw-patch.ps1`](../scenarios/etw-patch.ps1) | This PowerShell silences its own managed ETW log provider (process-local reflection, no native change), then spawns one `powershell.exe -EncodedCommand` | `T1059.001` and the Sigma `T1059.001/T1027`, once each: the kernel command line is unaffected | ETW process start, command-line rule, Sigma content |
-| [`powershell-v2-downgrade.ps1`](../scenarios/powershell-v2-downgrade.ps1) | Three `powershell.exe -version 2 -EncodedCommand` invocations; the down-level engine request does not evade the command-line detection | `T1059.001` and the Sigma `T1059.001/T1027`, once per invocation, and one `T1059` self-spawn | ETW process start, command-line rule, Sigma content |
-| [`defender-exclusion-add.ps1`](../scenarios/defender-exclusion-add.ps1) | `Set-MpPreference -ExclusionPath` of one marked, non-existent path, then `Remove-MpPreference` of the same path | `T1562.001`, once (the add; the removal is quiet) | Defender Operational 5007; `defender.rs` rule |
-| [`ppid-spoof.ps1`](../scenarios/ppid-spoof.ps1) | A benign `cmd.exe /c exit` child created with its parent reparented to a marked helper (`PROC_THREAD_ATTRIBUTE_PARENT_PROCESS`) | **Gap**: names `T1134.004`, which the agent does not raise -- the sensor reads the reparented `ParentProcessID`, not the record-header creator (agent#32, agent#91) | ETW process start, ppid attribution |
+| [`encoded-powershell.ps1`](../scenarios/windows/encoded-powershell.ps1) | `-Iterations` (default 3) `powershell.exe -EncodedCommand` runs of a payload that decodes to `Write-Host hello` | `T1059.001` and the Sigma `T1059.001/T1027`, one each per iteration, and one `T1059` self-spawn | ETW process start, command-line rule, Sigma content |
+| [`scheduled-task-persistence.ps1`](../scenarios/windows/scheduled-task-persistence.ps1) | `schtasks.exe /Create` of tasks that run `notepad.exe` 70 years from now, deleted at the end | `T1053.005`, one per task | Security log event 4698 |
+| [`service-install-persistence.ps1`](../scenarios/windows/service-install-persistence.ps1) | `sc.exe create` of demand-start services pointing at `notepad.exe`, deleted at the end | `T1543.003`, one per service | System log event 7045 |
+| [`create-account-persistence.ps1`](../scenarios/windows/create-account-persistence.ps1) | `net user /add` of local accounts with random passwords, outside any privileged group, deleted at the end | `T1136.001`, one per account | Security log event 4720 |
+| [`credential-hive-save.ps1`](../scenarios/windows/credential-hive-save.ps1) | `reg.exe save` of the SAM, SECURITY and SYSTEM hives to a directory that does not exist, so nothing is written | `T1003.002/T1003.004`, one per hive | ETW process start, Sigma content |
+| [`lsass-open.ps1`](../scenarios/windows/lsass-open.ps1) | One `OpenProcess` on `lsass.exe` with a memory-read right, then `CloseHandle`; nothing is read | `T1003.001`, once | ETW Kernel-Audit-API-Calls (`ProcessAccess`), no driver |
+| [`remote-create-attempt.ps1`](../scenarios/windows/remote-create-attempt.ps1) | `schtasks /create /s <host> ... /ru SYSTEM` and `sc.exe \\<host> create ... binPath= "cmd.exe /c ..."`, aimed at a `.invalid` host name that never resolves | `T1053.005` once, `T1543.003` twice (the remote and the local service rule) | ETW process start, Sigma content |
+| [`recovery-inhibit.ps1`](../scenarios/windows/recovery-inhibit.ps1) | `vssadmin.exe delete shadows` of a shadow copy that does not exist | `T1490`, one per invocation | ETW process start, command-line rule |
+| [`local-admin-add.ps1`](../scenarios/windows/local-admin-add.ps1) | A demo account created, added to the local Administrators group with `net localgroup`, removed and deleted | `T1098` twice (`net.exe` and `net1.exe`), `T1136.001` once | ETW process start, Sigma content; Security log event 4720 |
+| [`bits-job.ps1`](../scenarios/windows/bits-job.ps1) | `bitsadmin /transfer` of a `whoami.exe` copy from a loopback HTTP listener into `%TEMP%`, then run | Two `bits_job` events, one `T1197` alert | ETW Bits-Client provider |
+| [`windows-container.ps1`](../scenarios/windows/windows-container.ps1) | Processes in a process-isolated container (a long-lived one, and `hostname.exe` through `docker exec`) and one on the host | No alert: container processes carry the container id, the host process none | ETW process start, container attribution |
+| [`amsi-bypass.ps1`](../scenarios/windows/amsi-bypass.ps1) | One `powershell.exe -Command` whose script names AMSI internals (assembled from fragments); AMSI scans it. The scanner is left intact -- only the content the detector keys on is presented | `T1562.001`, once | ETW AMSI provider (EID 1101); `amsi.rs` AMSI-tampering rule |
+| [`etw-patch.ps1`](../scenarios/windows/etw-patch.ps1) | This PowerShell silences its own managed ETW log provider (process-local reflection, no native change), then spawns one `powershell.exe -EncodedCommand` | `T1059.001` and the Sigma `T1059.001/T1027`, once each: the kernel command line is unaffected | ETW process start, command-line rule, Sigma content |
+| [`powershell-v2-downgrade.ps1`](../scenarios/windows/powershell-v2-downgrade.ps1) | Three `powershell.exe -version 2 -EncodedCommand` invocations; the down-level engine request does not evade the command-line detection | `T1059.001` and the Sigma `T1059.001/T1027`, once per invocation, and one `T1059` self-spawn | ETW process start, command-line rule, Sigma content |
+| [`defender-exclusion-add.ps1`](../scenarios/windows/defender-exclusion-add.ps1) | `Set-MpPreference -ExclusionPath` of one marked, non-existent path, then `Remove-MpPreference` of the same path | `T1562.001`, once (the add; the removal is quiet) | Defender Operational 5007; `defender.rs` rule |
+| [`ppid-spoof.ps1`](../scenarios/windows/ppid-spoof.ps1) | A benign `cmd.exe /c exit` child created with its parent reparented to a marked helper (`PROC_THREAD_ATTRIBUTE_PARENT_PROCESS`) | **Gap**: names `T1134.004`, which the agent does not raise -- the sensor reads the reparented `ParentProcessID`, not the record-header creator (agent#32, agent#91) | ETW process start, ppid attribution |
 
 The three persistence scenarios take `-Iterations` (default 3) and need Administrator: the tools
 require it, and the agent needs it to read the Security log. They use the native tools (`schtasks.exe`,
@@ -59,7 +59,7 @@ Kernel-Process silo records), so a failure can be told apart from a wrong assump
 ## PowerShell 5.1 constraints
 
 Every `.ps1` here must parse and behave the same on a fresh Windows install with any locale. That
-rules out four things, and [`common.ps1`](../scenarios/common.ps1) provides the replacement for
+rules out four things, and [`common.ps1`](../scenarios/windows/common.ps1) provides the replacement for
 each:
 
 | Constraint | Why | Use |
@@ -82,7 +82,7 @@ agent's JSON leaves out unset optional fields) without tripping strict mode.
 binary from an elevated prompt with no other agent running:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scenarios\bits-job.ps1 -AgentExe ..\agent\target\release\agent.exe
+powershell -ExecutionPolicy Bypass -File scenarios\windows\bits-job.ps1 -AgentExe ..\agent\target\release\agent.exe
 ```
 
 The harness in `common.ps1`:

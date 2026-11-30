@@ -11,7 +11,7 @@ set -uo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$REPO/lib/common.sh"
 
-SIGNAL="$REPO/scenarios/signal.sh"
+SIGNAL="$REPO/scenarios/linux/signal.sh"
 STATE_NAME=synthaea-signal-scenario.sender
 
 failures=0

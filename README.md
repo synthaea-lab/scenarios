@@ -68,17 +68,17 @@ sudo ./target/release/agent run --standalone --content-dir .. \
     --alerts /tmp/alerts.ndjson --events /tmp/events.ndjson
 
 # Terminal B, in this repository.
-./scenarios/beacon.sh
+./scenarios/linux/beacon.sh
 ```
 
-The scenario's sidecar (`scenarios/beacon.yaml`) names the alerts to look for in
+The scenario's sidecar (`scenarios/linux/beacon.yaml`) names the alerts to look for in
 `/tmp/alerts.ndjson`. Scenarios that need root, a service, an agent flag or a configuration entry
 say so in their header comment and in the [catalog](scenarios/README.md).
 
 On Windows, run the agent from an elevated prompt and the scenario with Windows PowerShell 5.1:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scenarios\encoded-powershell.ps1
+powershell -ExecutionPolicy Bypass -File scenarios\windows\encoded-powershell.ps1
 ```
 
 ### Exit codes

@@ -7,7 +7,8 @@
 *.cmd  text eol=crlf
 
 # Scenario sidecars are content-hashed (`scenario_yaml_sha256` in a model record): CRLF would
-# silently invalidate every model record bound to them.
-scenarios/*.yaml text eol=lf
+# silently invalidate every model record bound to them. They live under a platform subfolder
+# (scenarios/linux/, scenarios/windows/), so the pattern recurses.
+scenarios/**/*.yaml text eol=lf
 # Its manifest is parsed line by line by tools/check-sidecar-bytes.py.
 scenarios/sidecars.sha256 text eol=lf

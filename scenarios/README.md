@@ -12,6 +12,16 @@ relative to the [agent](https://github.com/synthaea-lab/agent) repository. Usage
 the agent (`target/release/agent run`) run in an agent checkout; the scenario itself runs from the
 root of this repository.
 
+## Layout
+
+Each scenario lives in a per-platform folder chosen by its sidecar's `platform:` field:
+`scenarios/linux/<name>.{sh,yaml}` for Linux, `scenarios/windows/<name>.{ps1,yaml}` for Windows.
+A scenario's script, its sidecar and the helpers it needs (a YARA rule, a compiled stimulus) sit
+together in that folder. The shared PowerShell helpers are in `scenarios/windows/common.ps1`; the
+shared shell helpers are in `lib/common.sh` at the repository root, which each Linux script sources
+through `../../lib/common.sh`. The sidecar-hash manifest `scenarios/sidecars.sha256` stays at the
+`scenarios/` root.
+
 ## Linux
 
 Unless noted, a scenario runs as an ordinary user against an agent started with
@@ -132,7 +142,7 @@ The self-checking scenarios write a lab agent configuration, start the agent, ru
 print `PASS` or `FAIL` per expectation:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scenarios\bits-job.ps1 -AgentExe ..\agent\target\release\agent.exe
+powershell -ExecutionPolicy Bypass -File scenarios\windows\bits-job.ps1 -AgentExe ..\agent\target\release\agent.exe
 ```
 
 `common.ps1` holds the helpers the Windows scenarios share; it is not a scenario.
@@ -149,7 +159,7 @@ powershell -ExecutionPolicy Bypass -File scenarios\bits-job.ps1 -AgentExe ..\age
 To run the syscall-exit check on a Linux test machine with the agent capturing events:
 
 ```sh
-gcc -O2 -Wall -Wextra -pthread scenarios/pending-syscall-exit-exec.c -o /tmp/pending-syscall-exit-exec
+gcc -O2 -Wall -Wextra -pthread scenarios/linux/pending-syscall-exit-exec.c -o /tmp/pending-syscall-exit-exec
 sudo /tmp/pending-syscall-exit-exec
 ```
 

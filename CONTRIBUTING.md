@@ -69,14 +69,14 @@ string: moving it to a `.py` file would change the argv the agent sees. Tag ever
 (see `scenarios/README.md`). CI checks that they still compile, with warnings as errors:
 
 ```sh
-gcc -fsyntax-only -Wall -Wextra -Werror -pthread scenarios/pending-syscall-exit-exec.c
-rustc --edition 2021 --crate-type bin --emit=metadata -D warnings --out-dir "$(mktemp -d)" scenarios/v652-beacon.rs
+gcc -fsyntax-only -Wall -Wextra -Werror -pthread scenarios/linux/pending-syscall-exit-exec.c
+rustc --edition 2021 --crate-type bin --emit=metadata -D warnings --out-dir "$(mktemp -d)" scenarios/linux/v652-beacon.rs
 ```
 
 ### PowerShell scenarios
 
 Windows scenarios must run on a stock Windows PowerShell 5.1 under any locale. Dot-source
-`scenarios/common.ps1` and follow its rules:
+`scenarios/windows/common.ps1` and follow its rules:
 
 - ASCII only. PowerShell 5.1 reads a file without a byte order mark in the ANSI code page, so a
   single non-ASCII character can break parsing.
@@ -101,7 +101,7 @@ sidecar, or checking it out with CRLF line endings, invalidates those records.
   retrain, regenerate it from the repository root:
 
   ```sh
-  git ls-files 'scenarios/*.yaml' | xargs sha256sum > scenarios/sidecars.sha256
+  git ls-files 'scenarios/**/*.yaml' | xargs sha256sum > scenarios/sidecars.sha256
   ```
 
 ## Checks

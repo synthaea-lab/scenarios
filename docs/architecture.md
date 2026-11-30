@@ -8,13 +8,13 @@ takes from script to verdict.
 
 | Path | Contents |
 | --- | --- |
-| [`scenarios/*.sh`](../scenarios/) | Linux scenarios, one technique each, run with Bash |
-| [`scenarios/*.yaml`](../scenarios/) | One sidecar per Linux scenario: the detections it must trigger ([sidecar-format.md](sidecar-format.md)) |
+| [`scenarios/linux/*.sh`](../scenarios/linux/) | Linux scenarios, one technique each, run with Bash |
+| [`scenarios/<platform>/*.yaml`](../scenarios/) | One sidecar per scenario, under `linux/` or `windows/`: the detections it must trigger ([sidecar-format.md](sidecar-format.md)) |
 | [`scenarios/sidecars.sha256`](../scenarios/sidecars.sha256) | SHA-256 of every sidecar, checked by [`tools/check-sidecar-bytes.py`](../tools/check-sidecar-bytes.py) |
-| [`scenarios/*.ps1`](../scenarios/) | Windows scenarios for Windows PowerShell 5.1; no sidecars yet |
-| [`scenarios/common.ps1`](../scenarios/common.ps1) | Helpers dot-sourced by every Windows scenario, including the self-checking agent harness |
-| [`scenarios/response-marker.yar`](../scenarios/response-marker.yar) | YARA rule that `response.sh` needs in the agent's content directory |
-| [`scenarios/pending-syscall-exit-exec.c`](../scenarios/pending-syscall-exit-exec.c), [`scenarios/v652-beacon.rs`](../scenarios/v652-beacon.rs) | Compiled stimuli, built by hand on a test machine |
+| [`scenarios/windows/*.ps1`](../scenarios/windows/) | Windows scenarios for Windows PowerShell 5.1, most with a `<name>.yaml` sidecar |
+| [`scenarios/windows/common.ps1`](../scenarios/windows/common.ps1) | Helpers dot-sourced by every Windows scenario, including the self-checking agent harness |
+| [`scenarios/linux/response-marker.yar`](../scenarios/linux/response-marker.yar) | YARA rule that `response.sh` needs in the agent's content directory |
+| [`scenarios/linux/pending-syscall-exit-exec.c`](../scenarios/linux/pending-syscall-exit-exec.c), [`scenarios/linux/v652-beacon.rs`](../scenarios/linux/v652-beacon.rs) | Compiled stimuli, built by hand on a test machine |
 | [`lib/common.sh`](../lib/common.sh) | Helpers sourced by the shell scenarios: cleanup registry, loopback listeners, preconditions, self-check verdict |
 | [`ml-capture/`](../ml-capture/) | Workloads that record event data for the ML models ([ml-capture.md](ml-capture.md)) |
 | [`tools/`](../tools/) | Repository checks ([testing.md](testing.md)) |
@@ -97,10 +97,10 @@ it:
 
 | Scenario | Checks | Reports |
 | --- | --- | --- |
-| [`response.sh`](../scenarios/response.sh), [`ransomware-reflex.sh`](../scenarios/ransomware-reflex.sh) | Was the process killed (exit 137) and the payload quarantined, as `EXPECT=enforce` or `EXPECT=observe` says | `FAIL:` lines, exit 1 |
-| [`bind-shell.sh`](../scenarios/bind-shell.sh) | A shell actually answered on the port | `FAIL:` line, exit 1 |
-| [`signal.sh`](../scenarios/signal.sh) | Counts signal events and `T1562.001` alerts in the agent's files, before and after each step | `PASS` / `FAIL` lines, exit 1 |
-| [`bits-job.ps1`](../scenarios/bits-job.ps1), [`windows-container.ps1`](../scenarios/windows-container.ps1) with `-AgentExe` | Start their own agent and read its events and alerts | `PASS` / `FAIL` lines, exit 1 |
+| [`response.sh`](../scenarios/linux/response.sh), [`ransomware-reflex.sh`](../scenarios/linux/ransomware-reflex.sh) | Was the process killed (exit 137) and the payload quarantined, as `EXPECT=enforce` or `EXPECT=observe` says | `FAIL:` lines, exit 1 |
+| [`bind-shell.sh`](../scenarios/linux/bind-shell.sh) | A shell actually answered on the port | `FAIL:` line, exit 1 |
+| [`signal.sh`](../scenarios/linux/signal.sh) | Counts signal events and `T1562.001` alerts in the agent's files, before and after each step | `PASS` / `FAIL` lines, exit 1 |
+| [`bits-job.ps1`](../scenarios/windows/bits-job.ps1), [`windows-container.ps1`](../scenarios/windows/windows-container.ps1) with `-AgentExe` | Start their own agent and read its events and alerts | `PASS` / `FAIL` lines, exit 1 |
 
 `signal.sh` reads the agent's files itself because what it measures (zero events from unrelated
 signal traffic, one event and no alert from a `kill -0`) cannot be expressed as an alert count.

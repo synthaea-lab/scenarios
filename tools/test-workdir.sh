@@ -147,9 +147,9 @@ if command -v python3 >/dev/null 2>&1; then
     for mode in single loop; do
         run_scenario "ransomware-rename-burst $mode" \
             "Creating 22 throwaway files in $work/home/synthaea-scenario-ransomware-" \
-            bash "$REPO/scenarios/ransomware-rename-burst.sh" "$mode"
+            bash "$REPO/scenarios/linux/ransomware-rename-burst.sh" "$mode"
     done
-    run_scenario "timestomp-linux" "" bash "$REPO/scenarios/timestomp-linux.sh"
+    run_scenario "timestomp-linux" "" bash "$REPO/scenarios/linux/timestomp-linux.sh"
 
     # ransomware-reflex against a hand-made canary, observe side: every throwaway
     # file is created and renamed, then removed.
@@ -165,7 +165,7 @@ if command -v python3 >/dev/null 2>&1; then
         # the directory untouched and would pass this check for the wrong reason.
         if run_scenario "ransomware-reflex observe" "files renamed: 30 of 30" \
             CANARY_DIR="$canaries" EXPECT=observe COUNT=30 PAUSE=0 \
-            bash "$REPO/scenarios/ransomware-reflex.sh"; then
+            bash "$REPO/scenarios/linux/ransomware-reflex.sh"; then
             expect_equal "decoy.txt" "$(ls -A "$canaries")" "ransomware-reflex leaves only the canary"
         fi
     fi
