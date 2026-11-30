@@ -1,0 +1,19 @@
+name: cron-d-write
+platform: linux
+script: cron-d-write.sh
+simulates: >
+  A file written under /etc/cron.d/ (T1053.003, Scheduled Task/Job: Cron), the directory
+  where a package or an intruder with root declares system cron jobs. The file holds one
+  comment line, so it declares no job; it is named `*.marker` and removed on exit.
+expected_detections:
+  - technique: "T1053.003"
+    rule: check_persistence_write   # crates/rules/src/stateless/persistence.rs —
+                                     # PERSISTENCE_PATH_PATTERNS substring match on
+                                     # /etc/cron.d/, gated on has_write_intent(flags)
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-11-30 on Debian 12 (6.1.0-17, Hyper-V guest), agent 83762a13, rules
+  b3f8b41, eBPF sensor, scenario run as root: 1 T1053.003 alert (comm bash, the full
+  /etc/cron.d/synthaea-scenario-<pid>.marker path). Covers a direct write under
+  /etc/cron.d/ only, no other way of scheduling a cron job.
