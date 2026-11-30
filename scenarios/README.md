@@ -22,6 +22,7 @@ Unless noted, a scenario runs as an ordinary user against an agent started with
 | Scenario | Simulates | Expected detection | Needs |
 | --- | --- | --- | --- |
 | `lineage.sh` | A process named like a web server spawns a shell | `T1059` | |
+| `lineage-thread-exec.sh` | The same, but the shell is exec'd by a second thread of the web server's child | `T1059` | `cc` |
 | `argv.sh` | A shell one-liner with a base64 decode in its arguments | `T1059.004` | |
 | `argv-padding.sh` | A `sh -c` script whose command sits in the middle of 3 KiB of no-op padding, the part the probe does not capture | `T1027.010` | |
 | `encoded-stager.sh` | A base64 blob in a file, decoded with `base64 --decode` and piped into `sh` | `T1059.004` | |
