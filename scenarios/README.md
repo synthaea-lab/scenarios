@@ -56,6 +56,22 @@ Unless noted, a scenario runs as an ordinary user against an agent started with
 | `timestomp-linux.sh` | File times set explicitly three ways, next to a write, a plain `touch` and a `chmod` that must stay silent | `T1070.006` (three alerts) | `bpf` in the active LSM list, kernel 6.3 or later |
 | `signal.sh` | Unprivileged `SIGTERM` and `SIGKILL` aimed at the agent, amid unrelated signal traffic | `T1562.001` | root; the `kill` and `verify-kill` modes restart the agent |
 
+### Fileless execution and credential-access evasion
+
+Scenarios that exercise an evasion mechanism before a benign, marked action. The two marked
+`gap` reach a watched credential file through a sensor blind spot (a known, issue-tracked gap):
+the agent does not yet detect them, so the rig runs them only by name, not in the gated default
+set, and reports the miss as a finding rather than a failing test (see the
+[rig](https://github.com/synthaea-lab/rig) `set=gap` column). `proc-name-spoof.sh` reads the
+same file through plain `openat(2)` and is their positive control.
+
+| Scenario | Simulates | Expected detection | Needs |
+| --- | --- | --- | --- |
+| `memfd-exec.sh` | A benign ELF (`/bin/true`) copied into a `memfd_create(2)` anonymous file and executed from `/proc/self/fd/<n>`, never touching disk | `T1620` | `python3` |
+| `proc-name-spoof.sh` | A process renamed to `sshd` with `prctl(PR_SET_NAME)` then reading `/etc/shadow` through `openat(2)`; the masquerade must not evade the credential-read rule | `T1003.008` | root, `python3` |
+| `openat2-open.sh` | `/etc/shadow` opened through the unhooked `openat2(2)` syscall instead of `openat(2)` | `T1003.008` (gap: [agent#349](https://github.com/synthaea-lab/agent/issues/349)) | root, `python3`, kernel 5.6 or later |
+| `procfs-alias-read.sh` | `/etc/shadow` read through the `/proc/self/root/` alias, which the file sensor's path filter drops | `T1003.008` (gap: [agent#357](https://github.com/synthaea-lab/agent/issues/357)) | root, `python3` |
+
 ### Ransomware and response
 
 | Scenario | Simulates | Expected detection | Needs |
