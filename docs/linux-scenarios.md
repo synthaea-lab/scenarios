@@ -235,7 +235,9 @@ listener absent from the agent's startup snapshot. It reads the netlink `sock_di
 seconds ([netlink](https://github.com/synthaea-lab/agent/blob/main/docs/sensors/linux/netlink.md)),
 so the script holds the listener for 12 seconds before connecting. Then it sends `id` through the
 shell and fails with exit 1 if no `uid=` comes back: a scenario that passes without a working
-shell behind the port proves nothing. The client `nc`, spawned and then connecting, raises
+shell behind the port proves nothing. The client keeps its input open for 2 seconds after the
+commands, because Ncat (the `nc` of RHEL, Rocky and Fedora) closes the connection as soon as its input
+ends and the answer never arrives. The client `nc`, spawned and then connecting, raises
 `T1059/T1071` from `rule_spawn_connect`.
 
 Start the agent before this scenario: a listener present at startup is baseline and never alerts.

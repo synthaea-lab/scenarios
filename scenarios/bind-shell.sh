@@ -49,7 +49,10 @@ say "Bind shell listening on 127.0.0.1:$PORT; holding ${LISTEN_HOLD}s for the ag
 sleep "$LISTEN_HOLD"
 
 say "Connecting and running 'id' through the shell..."
-REPLY="$(printf 'id\nexit\n' | nc -w3 127.0.0.1 "$PORT" 2>/dev/null || true)"
+# The input stays open for 2 s after `exit`: Ncat (the only `nc` on RHEL, Rocky and Fedora) ends
+# the connection the moment its input ends, and the listener's pipeline with it, so the answer
+# never came back. The OpenBSD `nc` waits for the reply on its own; the pause costs it 2 s.
+REPLY="$( (printf 'id\nexit\n'; sleep 2) | nc -w3 127.0.0.1 "$PORT" 2>/dev/null || true)"
 if ! grep -q 'uid=' <<<"$REPLY"; then
     # Fail loudly: a scenario that "succeeds" without a working shell behind the
     # port validates nothing.
