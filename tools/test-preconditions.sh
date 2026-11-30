@@ -51,7 +51,7 @@ if [ "$(id -u)" -ne 0 ]; then
         with_common 'require_root "it needs to"; exit 0'
     for scenario in log-clear pid-reuse; do
         expect_exit 2 "precondition not met: run as root" "$scenario.sh unprivileged exits 2" \
-            bash "$REPO/scenarios/$scenario.sh"
+            bash "$REPO/scenarios/linux/$scenario.sh"
     done
     expect_exit 2 "precondition not met: run as root" "malicious-run.sh unprivileged exits 2" \
         bash "$REPO/ml-capture/malicious-run.sh" /nonexistent
@@ -62,7 +62,7 @@ fi
 for scenario in web-custom-logformat web-webshell; do
     expect_exit 2 "no web server answers at http://127.0.0.1:1" \
         "$scenario.sh with no web server exits 2" \
-        bash "$REPO/scenarios/$scenario.sh" http://127.0.0.1:1
+        bash "$REPO/scenarios/linux/$scenario.sh" http://127.0.0.1:1
 done
 
 if [ "$failures" -ne 0 ]; then
