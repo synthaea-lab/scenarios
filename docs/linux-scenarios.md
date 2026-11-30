@@ -271,6 +271,19 @@ matches the directory, not the extension, so the alert is the same as for a real
 There is one alert, not two: nothing is restored, and the removal is an unlink, which the rule
 does not watch.
 
+### `ptrace-inject.sh`
+
+[Script](../scenarios/ptrace-inject.sh) · [sidecar](../scenarios/ptrace-inject.yaml) ·
+`T1055.008 ×1` · root, `python3`
+
+Starts a `sleep` as the target; a Python sibling attaches to it (`PTRACE_ATTACH`), reads one word of
+its first writable mapping (`PTRACE_PEEKDATA`), writes the same word back (`PTRACE_POKEDATA`) and
+detaches. That is an injector's shape: a write into a process the tracer did not start. A debugger
+running its own program is traced through `PTRACE_TRACEME` and never attaches, and `strace` only
+reads. `PtraceState::on_ptrace` raises one alert per attachment. The target's memory is unchanged
+and the script checks that it is still alive afterwards. Root is needed because Yama
+(`ptrace_scope` 1) refuses an attach to a non-descendant.
+
 ### `log-clear.sh`
 
 [Script](../scenarios/log-clear.sh) · [sidecar](../scenarios/log-clear.yaml) · `T1070.002 ×1` ·
