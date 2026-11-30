@@ -46,6 +46,7 @@ C
 # space-indented heredoc.
 {
     printf 'hello: hello.c\n'
+    # shellcheck disable=SC2016  # $(CC) is literal Makefile syntax, not a shell expansion
     printf '\t$(CC) -O2 -o hello hello.c\n'
 } > "$REPO/Makefile"
 
