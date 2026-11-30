@@ -112,6 +112,22 @@ the configuration.
 | --- | --- | --- | --- |
 | `prevalence-lineage.sh` | The `lineage.sh` chain from a directory named by `TAG`, run on two hosts | `T1059`, with the case showing how many hosts saw the transition | Two hosts with agents uploading to a [control plane](https://github.com/synthaea-lab/server) (not `--standalone`); `TAG` set |
 
+### Benign corpus (no detection expected)
+
+The inverse of the attack scenarios: ordinary, harmless admin and developer activity that must
+raise **nothing**. Each has an empty `expected_detections`, so any alert the agent raises is a
+false-positive finding, reported as `unexpected` by the [rig](https://github.com/synthaea-lab/rig)
+runner (`set=benign`, run only by name, never in the gated default set). They feed the
+no-false-kills calibration corpus (roadmap §2). Each exercises a real workload and cleans up
+after itself.
+
+| Scenario | Simulates | Expected detection | Needs |
+| --- | --- | --- | --- |
+| `benign-apt-update.sh` | `apt-get update`: an ordinary package-metadata refresh | None (benign) | root, `apt-get` |
+| `benign-apt-install.sh` | A tiny package (GNU `hello`) installed, run once and purged | None (benign) | root, `apt-get`, `dpkg` |
+| `benign-build.sh` | A hello-world C program cloned from a local git repo and built and run with `make`/`cc` | None (benign) | `git`, `make`, `cc` |
+| `benign-systemd-timer.sh` | A long-installed distribution oneshot (`apt-daily.service`, else `systemd-tmpfiles-clean.service`) started as its timer would | None (benign) | root, `systemctl` |
+
 ## Windows
 
 The Windows scenarios run on a stock Windows PowerShell 5.1, under any locale. They have no
@@ -194,3 +210,8 @@ A scenario passes when every listed technique fires between `min_count` and
 `min_count + tolerance` times. The [rig](https://github.com/synthaea-lab/rig) runner and the
 [ML](https://github.com/synthaea-lab/ml) scenario replay read these files. Before editing an
 existing sidecar, read the sidecar rules in [CONTRIBUTING.md](../CONTRIBUTING.md#sidecars).
+
+A **benign-corpus** sidecar instead declares an empty list, `expected_detections: []`: the
+scenario is ordinary activity that must raise nothing, so there is no technique to match and
+any alert the agent raises is a false positive. The rig runs these with `set=benign` and
+reports every alert as `unexpected`.
