@@ -1,0 +1,22 @@
+name: defender-exclusion-add
+platform: windows
+script: defender-exclusion-add.ps1
+simulates: >
+  A Microsoft Defender path exclusion added and then removed (T1562.001): one
+  `Set-MpPreference -ExclusionPath` of a single marked, non-existent path, which
+  Defender records on its Operational channel (event 5007), then
+  `Remove-MpPreference` of the same path in cleanup. The agent reports the add
+  from the Defender Operational channel; the removal is quiet by design.
+expected_detections:
+  - technique: "T1562.001"
+    rule: evaluate_defender_event   # crates/rules/src/defender.rs, on the Defender Operational 5007 event
+    min_count: 1
+    tolerance: 0
+notes: >
+  PENDING LAB VALIDATION. The Defender Operational channel (event 5007) and the
+  Event Log sensor target (crates/sensors/windows/eventlog/src/targets/defender.rs)
+  are not exercised by any other scenario yet, so whether the lab agent reads them
+  under the runner's standalone config is unconfirmed; counts and the agent commit
+  to be recorded from a win11 run. The 2026-11-28 credential-hive-save runs showed
+  Defender active on the lab host. If Tamper Protection refuses the exclusion the
+  scenario reports it and exits without the asserted event.

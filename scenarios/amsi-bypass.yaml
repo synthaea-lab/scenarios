@@ -1,0 +1,23 @@
+name: amsi-bypass
+platform: windows
+script: amsi-bypass.ps1
+simulates: >
+  The scanned-content tell of an AMSI bypass (T1562.001): one `powershell.exe
+  -Command` whose script names AMSI internals (amsiInitFailed, AmsiScanBuffer),
+  assembled from fragments at run time. AMSI scans that script and the agent's
+  AMSI content rule reports the reference as a bypass attempt. The scanner is left
+  intact: nothing is disabled and nothing a bypass would protect is run.
+expected_detections:
+  - technique: "T1562.001"
+    rule: evaluate_amsi_content   # crates/rules/src/amsi.rs, AMSI_TAMPERING arm, on the AMSI ETW buffer
+    min_count: 1
+    tolerance: 4
+notes: >
+  PENDING LAB VALIDATION. The AMSI ETW provider (Microsoft-Antimalware-Scan-
+  Interface, EID 1101; crates/sensors/windows/etw/src/providers.rs amsi_provider)
+  is not exercised by any other scenario, so whether the lab agent captures it
+  under the runner's standalone config is unconfirmed; the exact count (AMSI may
+  scan the same content more than once; the sensor dedups on content hash) and the
+  agent commit to be recorded from a win11 run, and the tolerance tightened then.
+  Microsoft Defender scans the same buffer; a bare internals reference is not
+  expected to be flagged, but a provider detection would add an unexpected T1059.
