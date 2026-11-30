@@ -57,11 +57,11 @@ expect_run 7 "" "FAIL: x" "exit_with_checks still runs registered cleanups" \
 # script file but 127 from a `bash -c` string, and the scripts are what callers run.
 for scenario in response ransomware-reflex; do
     expect_run 2 "" "EXPECT must be enforce or observe" "$scenario.sh with EXPECT=bogus exits 2" \
-        env EXPECT=bogus bash "$REPO/scenarios/$scenario.sh"
+        env EXPECT=bogus bash "$REPO/scenarios/linux/$scenario.sh"
     expect_run 1 "" "EXPECT: set EXPECT=enforce or EXPECT=observe" "$scenario.sh with EXPECT unset exits 1" \
-        env -u EXPECT bash "$REPO/scenarios/$scenario.sh"
+        env -u EXPECT bash "$REPO/scenarios/linux/$scenario.sh"
     expect_run 1 "" "EXPECT: set EXPECT=enforce or EXPECT=observe" "$scenario.sh with EXPECT empty exits 1" \
-        env EXPECT= bash "$REPO/scenarios/$scenario.sh"
+        env EXPECT= bash "$REPO/scenarios/linux/$scenario.sh"
 done
 
 if [ "$failures" -ne 0 ]; then

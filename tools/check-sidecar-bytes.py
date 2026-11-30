@@ -4,14 +4,14 @@
 The ML pipeline binds each trained model's record to the sha256 of the exact
 sidecar bytes it was evaluated against (scenario_yaml_sha256): one edited byte,
 or a CRLF checkout, silently invalidates every record bound to that sidecar.
-scenarios/sidecars.sha256 lists the hash of every tracked scenarios/*.yaml, so
-a sidecar can only change together with a deliberate manifest update, which CI
+scenarios/sidecars.sha256 lists the hash of every tracked scenarios/<platform>/*.yaml,
+so a sidecar can only change together with a deliberate manifest update, which CI
 gates behind the `retrain` label.
 
 Run from the repository root: `python3 tools/check-sidecar-bytes.py`
 Exits non-zero listing every sidecar that is changed, missing or unlisted.
 After a retrain, regenerate the manifest with:
-    git ls-files 'scenarios/*.yaml' | xargs sha256sum > scenarios/sidecars.sha256
+    git ls-files 'scenarios/**/*.yaml' | xargs sha256sum > scenarios/sidecars.sha256
 """
 
 import hashlib
@@ -23,7 +23,7 @@ MANIFEST = "scenarios/sidecars.sha256"
 
 def tracked_sidecars() -> list[str]:
     return subprocess.run(
-        ["git", "ls-files", "scenarios/*.yaml"],
+        ["git", "ls-files", "scenarios/**/*.yaml"],
         check=True, capture_output=True, text=True,
     ).stdout.split()
 

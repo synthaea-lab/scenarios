@@ -92,10 +92,10 @@ sudo ./target/release/agent run --standalone --content-dir .. \
     --alerts /tmp/alerts.ndjson --events /tmp/events.jsonl
 
 # Terminal B, in this repository.
-./scenarios/beacon.sh
+./scenarios/linux/beacon.sh
 ```
 
-Then compare `/tmp/alerts.ndjson` with `scenarios/beacon.yaml`. Count lines per technique:
+Then compare `/tmp/alerts.ndjson` with `scenarios/linux/beacon.yaml`. Count lines per technique:
 
 ```sh
 grep -o '"technique":"[^"]*"' /tmp/alerts.ndjson | sort | uniq -c
@@ -126,7 +126,7 @@ process is not named `agent` or `synthaea-agent`.
 On Windows, run the agent from an elevated prompt and the scenario with Windows PowerShell 5.1:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scenarios\encoded-powershell.ps1
+powershell -ExecutionPolicy Bypass -File scenarios\windows\encoded-powershell.ps1
 ```
 
 [windows-scenarios.md](windows-scenarios.md) describes the self-checking `-AgentExe` runs, which
