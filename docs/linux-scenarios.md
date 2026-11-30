@@ -63,6 +63,26 @@ Shape decisions, all in [`lib/common.sh`](../lib/common.sh):
 - The fake parent sits at the fixed path `/tmp/nginx`, which its exec events name, so
   a run is easy to find in `events.jsonl`.
 
+### `lineage-thread-exec.sh`
+
+[Script](../scenarios/lineage-thread-exec.sh) · [sidecar](../scenarios/lineage-thread-exec.yaml) ·
+`T1059 ×3`
+
+`lineage.sh` again, with one change: the shell is exec'd by a second thread. `/tmp/nginx` starts
+a small helper, compiled by the script, whose main thread only waits while a worker thread execs
+`/bin/sh`. The shell keeps the helper's process id, so its parent is still `nginx`, and
+`check_web_server_spawns_shell` fires only if the sensor still knows that parent.
+
+The kernel makes the old leader thread exit (`de_thread`) before the execing thread takes over
+the process id. A sensor that drops a process's lineage when its leader thread exits, instead of
+when its last thread does, reports the shell with parent pid 0 and raises nothing
+([agent#376](https://github.com/synthaea-lab/agent/issues/376)). `lineage.sh` execs from the main
+thread and cannot see that difference.
+
+- A shell cannot exec from a second thread, hence the C helper; the scenario needs `cc`.
+- The `nginx` shell runs `"$HELPER" ...; true`: with a single command it would exec the helper in
+  place, and the shell would then have the scenario, not `nginx`, as its parent.
+
 ### `argv.sh`
 
 [Script](../scenarios/argv.sh) · [sidecar](../scenarios/argv.yaml) · `T1059.004 ×6`
