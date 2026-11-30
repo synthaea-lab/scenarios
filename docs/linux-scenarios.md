@@ -307,6 +307,19 @@ The scenario then starts `systemd-tmpfiles-clean.service`, which the distributio
 ago and a timer runs daily. That start must raise nothing, and the sidecar's exact count checks
 it: before 2026-11-28 every unit alerted the first time the agent saw it start.
 
+### `kernel-module-load.sh`
+
+[Script](../scenarios/kernel-module-load.sh) · [sidecar](../scenarios/kernel-module-load.yaml) ·
+`T1547.006 ×1` · root, `insmod` (kmod)
+
+Copies the distribution's own `dummy` module into a fresh directory under `/tmp`, loads that copy
+with `insmod` (`finit_module(2)`), then unloads it with `rmmod`. A rootkit loads the `.ko` it
+dropped the same way, from a writable directory, where `modprobe` only loads from the module tree.
+`evaluate_kernel_module` fires on a `finit_module` load whose file, read by the sensor from
+`/proc/<pid>/fd`, lies outside `/lib/modules/` and `/usr/lib/modules/`. The module is loaded with
+`numdummies=0`, so no network interface appears. The script refuses to run (exit 2) when `dummy`
+is already loaded, so it never unloads a module the host uses.
+
 ### `timestomp-linux.sh`
 
 [Script](../scenarios/timestomp-linux.sh) · [sidecar](../scenarios/timestomp-linux.yaml) ·
