@@ -1,0 +1,24 @@
+name: ppid-spoof
+platform: windows
+script: ppid-spoof.ps1
+simulates: >
+  Parent PID spoofing (T1134.004): a benign `cmd.exe /c exit` child is created
+  with its parent reparented to a marked short-lived helper through the
+  CreateProcess PROC_THREAD_ATTRIBUTE_PARENT_PROCESS attribute. The true creator
+  is the scenario's PowerShell. The agent should attribute the child to its true
+  creator and flag the spoof; today it reads the reparented ParentProcessID and
+  raises nothing.
+expected_detections:
+  - technique: "T1134.004"
+    rule: parent-process-spoof   # none yet: the sensor reads ParentProcessID, not the record-header creator (crates/sensors/windows/etw/src/providers.rs)
+    min_count: 1
+    tolerance: 0
+notes: >
+  CONFIRMED GAP (agent#32), live-tested 2026-11-30 on win11 (build 10.0.26200), agent d5f6a518:
+  T1134.004 fired 0x (FAIL when run by name = the finding). The Windows ETW sensor fills the
+  exec event's ppid from the Kernel-Process ProcessStart ParentProcessID, which a reparented
+  child controls (PROC_THREAD_ATTRIBUTE_PARENT_PROCESS), and does not compare it with the
+  record-header creator the kernel also supplies, so the child is attributed to the spoofed
+  parent and no T1134.004 is raised (crates/sensors/windows/etw/src/providers.rs). Tracked in
+  agent#32 / agent#91. set=gap: kept out of the gated default run; flips to PASS when the sensor
+  attributes the true creator.
