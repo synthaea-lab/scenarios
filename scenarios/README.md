@@ -122,9 +122,11 @@ sidecars yet; each script's header states what must fire.
 | `ppid-spoof.ps1` | A benign child created with a spoofed parent (`PROC_THREAD_ATTRIBUTE_PARENT_PROCESS`) | `T1134.004` (**gap**: not raised yet, agent#32) | Administrator |
 
 The last five are EDR-evasion scenarios: each runs the real mechanism through a benign, marked,
-reversible stand-in. Four assert a detection that should fire; `ppid-spoof` is a `gap` scenario
-whose sidecar names the technique the agent does not raise yet. Their sidecar `notes` are marked
-`PENDING LAB VALIDATION` until a `win11` run records real counts against a noted agent commit.
+reversible stand-in. Four assert a detection that fires (lab-validated on `win11`, build
+10.0.26200, agent `d5f6a518`, 2026-11-30: AMSI `T1562.001`, the encoded command line through
+an in-process ETW blind, the `-version 2` downgrade, and the Defender exclusion all detected);
+`ppid-spoof` is a `gap` scenario whose sidecar names the technique the agent does not raise yet
+(a reparented child is attributed to the spoofed parent, agent#32).
 
 The self-checking scenarios write a lab agent configuration, start the agent, run, stop it and
 print `PASS` or `FAIL` per expectation:
