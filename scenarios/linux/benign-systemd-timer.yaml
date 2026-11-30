@@ -1,0 +1,14 @@
+name: benign-systemd-timer
+platform: linux
+script: benign-systemd-timer.sh
+simulates: >
+  An ordinary distribution service run: a long-installed oneshot (apt-daily.service, else
+  systemd-tmpfiles-clean.service) is started the way its timer starts it twice a day.
+expected_detections: []
+notes: >
+  No-false-kills baseline (roadmap.md section 2): empty expected_detections. Lab: debian12
+  (kernel 6.1.0-17, agent 1d853889), 2026-11-30, two runs, PASS both times -- starting the
+  long-installed apt-daily.service raised no T1543.002. This confirms the 2026-11-28 fix for the
+  known apt-daily.service idle false positive (roadmap.md section 1): a unit the agent has long
+  known no longer alerts on start. The apt-update *content* false positives (base64 decode,
+  spawn_connect) are surfaced by benign-apt-update instead.
