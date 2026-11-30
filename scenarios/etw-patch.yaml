@@ -1,0 +1,27 @@
+name: etw-patch
+platform: windows
+script: etw-patch.ps1
+simulates: >
+  In-process ETW blinding followed by an encoded command (T1562.006 then
+  T1059.001): this PowerShell silences its own managed ETW log provider through a
+  process-local reflection toggle (no native memory change, nothing persisted),
+  then spawns one `powershell.exe -EncodedCommand` of a payload that decodes to
+  `Write-Host hello`. The assertion is that the agent still detects the encoded
+  child, because its command line comes from the kernel process-creation provider,
+  not the blinded in-process PowerShell provider.
+expected_detections:
+  - technique: "T1059.001"
+    rule: check_encoded_powershell   # crates/rules/src/stateless/execution.rs, on the kernel ETW command line
+    min_count: 1
+    tolerance: 0
+  - technique: "T1059.001/T1027"
+    rule: Sigma rule sigma/windows/powershell_encoded.yml   # the rules repository; matches the same invocation
+    min_count: 1
+    tolerance: 0
+notes: >
+  PENDING LAB VALIDATION. The command-line detection path this asserts is the one
+  encoded-powershell exercises and which the 2026-11-29 win11 run confirmed fires
+  (agent 83762a13). This scenario adds the in-process ETW-blind step to prove the
+  detection does not depend on the in-process PowerShell ETW provider; counts to be
+  recorded from a win11 run against a noted agent commit. A single invocation, so
+  no self-spawn alert (that needs three children of one name under one parent).

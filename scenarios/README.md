@@ -115,6 +115,16 @@ sidecars yet; each script's header states what must fire.
 | `create-account-persistence.ps1` | `net user /add` of a local account outside any privileged group, then deleted | `T1136.001` | Administrator |
 | `bits-job.ps1` | `bitsadmin /transfer` of a `whoami.exe` copy from a local listener, then run | `T1197` | Self-checking with `-AgentExe`, which needs Administrator |
 | `windows-container.ps1` | Processes in a process-isolated container and on the host | No alert: container attribution on the container's processes only | Administrator; the Containers feature and Docker in Windows-containers mode (Windows Server 2025, or Windows 11 22H2 or later Pro or Enterprise); self-checking with `-AgentExe` |
+| `amsi-bypass.ps1` | A `powershell.exe -Command` that names AMSI internals so AMSI scans them; the scanner is not disabled | `T1562.001` | AMSI ETW provider captured |
+| `etw-patch.ps1` | This PowerShell silences its own managed ETW provider (process-local), then runs an encoded command | `T1059.001`, `T1059.001/T1027` | |
+| `powershell-v2-downgrade.ps1` | Three `powershell.exe -version 2 -EncodedCommand` invocations | `T1059.001`, `T1059.001/T1027`, `T1059` | |
+| `defender-exclusion-add.ps1` | A Defender path exclusion added with `Set-MpPreference`, then removed | `T1562.001` | Administrator; Defender active |
+| `ppid-spoof.ps1` | A benign child created with a spoofed parent (`PROC_THREAD_ATTRIBUTE_PARENT_PROCESS`) | `T1134.004` (**gap**: not raised yet, agent#32) | Administrator |
+
+The last five are EDR-evasion scenarios: each runs the real mechanism through a benign, marked,
+reversible stand-in. Four assert a detection that should fire; `ppid-spoof` is a `gap` scenario
+whose sidecar names the technique the agent does not raise yet. Their sidecar `notes` are marked
+`PENDING LAB VALIDATION` until a `win11` run records real counts against a noted agent commit.
 
 The self-checking scenarios write a lab agent configuration, start the agent, run, stop it and
 print `PASS` or `FAIL` per expectation:

@@ -1,12 +1,21 @@
 # Windows scenarios
 
 The Windows scenarios are PowerShell scripts that run on a stock **Windows PowerShell 5.1**,
-under any display language. The nine default ones have a sidecar (`<name>.yaml`, the same
-[format](sidecar-format.md) as the Linux scenarios), which the rig's Windows runner reads. The
-two opt-in ones (`bits-job`, `windows-container`) check themselves and have none: the rig's
-Windows catalog,
+under any display language. Most have a sidecar (`<name>.yaml`, the same
+[format](sidecar-format.md) as the Linux scenarios), which the rig's Windows runner reads; the
+rig's Windows catalog,
 [`runner/scenarios-windows.conf`](https://github.com/synthaea-lab/rig/blob/main/runner/scenarios-windows.conf),
-carries what `bits-job` must raise in its `expect` column.
+gives each scenario its `set` (`default`, `opt-in` or `gap`). The two self-checking ones
+(`bits-job`, `windows-container`) judge their own side and carry no sidecar, so the catalog's
+`expect` column holds what `bits-job` must raise.
+
+The EDR-evasion scenarios (`amsi-bypass`, `etw-patch`, `powershell-v2-downgrade`,
+`defender-exclusion-add`, `ppid-spoof`) prove whether the Windows sensors see common evasion
+TTPs. Each exercises the real mechanism through a benign, marked, reversible stand-in and is
+bound to its sidecar. Four assert a detection that should fire; `ppid-spoof` is a `gap`
+scenario (its sidecar names the technique the agent does not raise yet). They are catalogued
+`opt-in` (or `gap`) and stay out of the gated default set until a `win11` run records real
+counts in their sidecar `notes`; promote one to `default` only with that evidence.
 
 ## The scenarios
 
@@ -23,6 +32,11 @@ carries what `bits-job` must raise in its `expect` column.
 | [`local-admin-add.ps1`](../scenarios/local-admin-add.ps1) | A demo account created, added to the local Administrators group with `net localgroup`, removed and deleted | `T1098` twice (`net.exe` and `net1.exe`), `T1136.001` once | ETW process start, Sigma content; Security log event 4720 |
 | [`bits-job.ps1`](../scenarios/bits-job.ps1) | `bitsadmin /transfer` of a `whoami.exe` copy from a loopback HTTP listener into `%TEMP%`, then run | Two `bits_job` events, one `T1197` alert | ETW Bits-Client provider |
 | [`windows-container.ps1`](../scenarios/windows-container.ps1) | Processes in a process-isolated container (a long-lived one, and `hostname.exe` through `docker exec`) and one on the host | No alert: container processes carry the container id, the host process none | ETW process start, container attribution |
+| [`amsi-bypass.ps1`](../scenarios/amsi-bypass.ps1) | One `powershell.exe -Command` whose script names AMSI internals (assembled from fragments); AMSI scans it. The scanner is left intact -- only the content the detector keys on is presented | `T1562.001`, once | ETW AMSI provider (EID 1101); `amsi.rs` AMSI-tampering rule |
+| [`etw-patch.ps1`](../scenarios/etw-patch.ps1) | This PowerShell silences its own managed ETW log provider (process-local reflection, no native change), then spawns one `powershell.exe -EncodedCommand` | `T1059.001` and the Sigma `T1059.001/T1027`, once each: the kernel command line is unaffected | ETW process start, command-line rule, Sigma content |
+| [`powershell-v2-downgrade.ps1`](../scenarios/powershell-v2-downgrade.ps1) | Three `powershell.exe -version 2 -EncodedCommand` invocations; the down-level engine request does not evade the command-line detection | `T1059.001` and the Sigma `T1059.001/T1027`, once per invocation, and one `T1059` self-spawn | ETW process start, command-line rule, Sigma content |
+| [`defender-exclusion-add.ps1`](../scenarios/defender-exclusion-add.ps1) | `Set-MpPreference -ExclusionPath` of one marked, non-existent path, then `Remove-MpPreference` of the same path | `T1562.001`, once (the add; the removal is quiet) | Defender Operational 5007; `defender.rs` rule |
+| [`ppid-spoof.ps1`](../scenarios/ppid-spoof.ps1) | A benign `cmd.exe /c exit` child created with its parent reparented to a marked helper (`PROC_THREAD_ATTRIBUTE_PARENT_PROCESS`) | **Gap**: names `T1134.004`, which the agent does not raise -- the sensor reads the reparented `ParentProcessID`, not the record-header creator (agent#32, agent#91) | ETW process start, ppid attribution |
 
 The three persistence scenarios take `-Iterations` (default 3) and need Administrator: the tools
 require it, and the agent needs it to read the Security log. They use the native tools (`schtasks.exe`,
