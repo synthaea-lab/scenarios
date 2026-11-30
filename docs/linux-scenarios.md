@@ -355,6 +355,17 @@ dropped the same way, from a writable directory, where `modprobe` only loads fro
 `numdummies=0`, so no network interface appears. The script refuses to run (exit 2) when `dummy`
 is already loaded, so it never unloads a module the host uses.
 
+RHEL, Fedora and Arch ship compressed modules (`dummy.ko.xz`, `.ko.zst`). `insmod` decompresses
+such a file itself and passes the image from memory (`init_module(2)`): the load has no file
+descriptor, so the agent has no path to judge and raises nothing. The script therefore decompresses
+the staged copy first (`xz`, `zstd` or `gzip`), which is also what a dropped rootkit looks like.
+A module loaded from a memory image is a separate gap of the rule, not covered here.
+
+It waits 12 s before loading: the sensor reads `/proc/<pid>/fd` after the fact and `insmod` exits
+within a millisecond, and right after the agent starts the drain is late (Rocky 9.7, kernel 5.14:
+0 alerts in 10 runs started at once, 10 in 10 after 12 s). A host that drains slower than that
+loses the path and raises nothing.
+
 ### `timestomp-linux.sh`
 
 [Script](../scenarios/timestomp-linux.sh) · [sidecar](../scenarios/timestomp-linux.yaml) ·
