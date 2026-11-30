@@ -13,15 +13,10 @@ expected_detections:
     min_count: 1
     tolerance: 0
 notes: >
-  KNOWN GAP, synthaea-lab/agent#349: the Linux eBPF file sensor dispatches
-  syscalls:sys_enter_open and sys_enter_openat only (crates/sensors/linux/ebpf/src/raw.rs, no
-  sys_enter_openat2), so an openat2(2) open emits no FileOpenEvent and CredentialReads::check
-  never sees it. The observation-only file_open LSM hook (crates/sensors/linux/ebpf/src/lsm)
-  only counts hits; it raises no FileOpenEvent, so it does not close this gap.
-  Live-tested 2026-11-30 on debian12 (kernel 6.1.0-17-amd64, glibc 2.41, ort-compat), run by
-  the rig, agent d5f6a518: 0 T1003.008 alerts, script exited 0 (openat2(2) returned a
-  descriptor, so the read reached /etc/shadow). Positive control the same day and agent:
-  proc-name-spoof reads the same file with the same interpreter through openat(2) and raises
-  exactly 1 T1003.008 — so the read is detectable and only openat2 is unseen. FAIL when run by
-  name (the finding); kept out of the gated default set (set=gap). Starts passing when the
-  sensor dispatches openat2.
+  Gap CLOSED in agent#445. Re-tested 2026-11-30 on debian12 (kernel 6.1.0-17-amd64, ort-compat)
+  against agent main (1d853889, the openat2 dispatch): PASS, T1003.008 x1 —
+  `opened /etc/shadow for reading from outside the authentication stack`. The eBPF file sensor
+  now dispatches sys_enter_openat2 and emits a FileOpenEvent like openat (reading how->flags from
+  the open_how struct, emitting even when that read fails), so CredentialReads::check sees the
+  open. Positive control proc-name-spoof (same read via openat) still raises exactly 1. Promoted
+  from set=gap to set=default.
