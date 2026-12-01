@@ -1,0 +1,33 @@
+name: benign-winget
+platform: windows
+script: benign-winget.ps1
+simulates: >
+  Ordinary package management with winget, the Windows analogue of benign-apt-install: a small
+  headless package (sharkdp.fd) installed with `winget install --silent` (resolve over the
+  network, download, run the installer), then `winget uninstall --silent`. SKIPs (exit 0) when
+  winget is absent, or runs the winget process and exits 0 without installing when its sources
+  are unreachable (offline lab).
+expected_detections: []
+notes: >
+  No-false-kills baseline (roadmap.md section 2): empty expected_detections, so any alert is a
+  false positive, reported as unexpected. The package-manager child-process-plus-network shape
+  is the Windows counterpart of the apt false positives calibrated out on Linux (agent#446/#447,
+  roadmap.md section 3). Needs winget present and, to install for real, network reachability.
+
+  Lab: win11 (Windows 11, build 26200) under libvirt, agent ee3ce051, rules 98bfb41,
+  2026-12-01, three runs (winget online; sharkdp.fd installed then uninstalled): FALSE
+  POSITIVE, the same 3 alerts (plus 3 RESPONSE-ESCALATE follow-ups) every run, deterministic --
+
+    BAYES                 -- pid=<id> comm=winget.exe: high Bayesian score (log_odds=3.75, P=98%)
+    T1105/T1059/T1071     -- pid=<id>: spawn + network connection + file write -- complete dropper chain
+    T1105                 -- pid=<id>: network connection + file write in the same window -- suspected staging
+
+  Cause: winget.exe does exactly what a dropper does -- spawn, connect out to its sources, and
+  write the downloaded files -- so the correlator's combination rules fire: the dropper-chain
+  and staging rules (agent crates/correlator/src/rules.rs, around lines 146 and 118) and the
+  Bayesian scorer (crates/correlator/src/bayes.rs, threshold log_odds > 2.0). The response
+  engine then escalates winget.exe to Critical (the RESPONSE-ESCALATE follow-ups) -- the
+  no-false-kills concern in full: a package install would be acted on. This is the direct
+  Windows counterpart of the apt spawn/connect FP the §3 demotion removed on Linux; the
+  demotion did not cover the file-write combination rules, which still fire here. Triage: the
+  lead decides the package-manager calibration; not fixed here.

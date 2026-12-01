@@ -169,6 +169,24 @@ powershell -ExecutionPolicy Bypass -File scenarios\windows\bits-job.ps1 -AgentEx
 
 `common.ps1` holds the helpers the Windows scenarios share; it is not a scenario.
 
+### Benign corpus (no detection expected)
+
+The Windows half of the no-false-kills corpus (roadmap §2), the counterpart of the Linux benign
+scenarios above: ordinary user and admin activity that must raise **nothing**. Each sidecar has
+an empty `expected_detections`, so any alert the agent raises is a false-positive finding,
+reported as `unexpected` by the [rig](https://github.com/synthaea-lab/rig) runner (`set=benign`,
+run only by name, never in the gated default set). Each cleans up after itself and, where it
+needs a tool that may be absent, prints `SKIP:` and exits 0 (the Windows runner has no `needs`
+column and never SKIPs on its own).
+
+| Scenario | Simulates | Expected detection | Needs |
+| --- | --- | --- | --- |
+| `benign-powershell-admin.ps1` | Read-only admin PowerShell: `Get-Service`/`Get-Process`/`Get-CimInstance`, `Import-Module`, registry reads | None (benign) | |
+| `benign-scheduled-task.ps1` | `schtasks.exe` create, run and delete of a `cmd.exe /c exit` task: ordinary task admin near the T1053.005 surface | None (benign) | Administrator |
+| `benign-winget.ps1` | A tiny package (`sharkdp.fd`) installed then uninstalled with `winget`, the `benign-apt-install` analogue | None (benign) | `winget`, network |
+| `benign-edge-update-check.ps1` | The Edge updater (`MicrosoftEdgeUpdate.exe /ua`) and a Defender `Update-MpSignature`: the known Windows idle FPs | None (benign) | Edge or Defender present |
+| `benign-browser-launch.ps1` | `msedge.exe` launched headless on a local `file:///` page, its process tree then killed | None (benign) | Microsoft Edge |
+
 ## Other files
 
 | File | Purpose |
