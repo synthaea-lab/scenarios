@@ -1,0 +1,16 @@
+name: remote-thread-inject
+platform: windows
+script: remote-thread-inject.ps1
+simulates: >
+  Process injection through a remote thread (T1055): this PowerShell starts a marked ping.exe of
+  loopback, then CreateRemoteThread into it with kernel32!Sleep as the start routine and 0 as its
+  argument, the CreateRemoteThread(LoadLibrary) shape without a DLL. The thread runs Sleep(0)
+  and exits; nothing is written into the target, and the target is stopped at the end.
+expected_detections:
+  - technique: "T1055"
+    rule: REMOTE-THREAD   # crates/rules/src/remote_thread.rs, on the sensor's RemoteThread event
+    min_count: 1
+    tolerance: 0
+notes: >
+  Before the rule, the sensor reported this thread as telemetry and only a thread into LSASS
+  alerted. One alert per creator and target process per five minutes, Medium.
