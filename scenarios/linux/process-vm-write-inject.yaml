@@ -1,0 +1,20 @@
+name: process-vm-write-inject
+platform: linux
+script: process-vm-write-inject.sh
+simulates: >
+  Process injection through process_vm_writev(2) (T1055, Process Injection): a process
+  reads 8 bytes of a writable mapping of a `sleep` it did not start (process_vm_readv) and
+  writes the same 8 bytes back (process_vm_writev), with no ptrace attach. The target's
+  memory is unchanged and the target is the scenario's own, killed on exit.
+expected_detections:
+  - technique: "T1055"
+    rule: evaluate_process_vm_write   # crates/rules/src/stateless/defense_evasion.rs — a
+                                      # process_vm_writev(2) into another process
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-01 on Debian 12 (6.1.0-17-amd64) under VirtualBox, scenario run as
+  root by the rig. Both calls succeed (8 bytes each way). Agent `8c14a3ad` (no rule reads
+  ProcessVmWriteEvent): 0 alerts. Agent with evaluate_process_vm_write: exactly 1 T1055
+  alert naming both pids. In the full Debian 12 set run with that agent (30 pass, 1
+  skipped), T1055 fired in this scenario only.

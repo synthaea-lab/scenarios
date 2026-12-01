@@ -306,6 +306,19 @@ reads. `PtraceState::on_ptrace` raises one alert per attachment. The target's me
 and the script checks that it is still alive afterwards. Root is needed because Yama
 (`ptrace_scope` 1) refuses an attach to a non-descendant.
 
+### `process-vm-write-inject.sh`
+
+[Script](../scenarios/linux/process-vm-write-inject.sh) ·
+[sidecar](../scenarios/linux/process-vm-write-inject.yaml) · `T1055 ×1` · root, `python3`
+
+The same injection as [`ptrace-inject.sh`](#ptrace-injectsh) without ptrace: a Python sibling of a
+`sleep` reads 8 bytes of the target's first writable mapping with `process_vm_readv(2)` and writes
+them back with `process_vm_writev(2)`. One call copies a whole buffer into another process, with no
+attach and no stop, so the ptrace rule never sees it. `evaluate_process_vm_write` raises one alert
+per write into a process other than the caller; the read alone raises nothing. The target's memory
+is unchanged and the script checks that it is still alive afterwards. Root is needed because the
+kernel applies the ptrace access check, and Yama with it, to both calls.
+
 ### `log-clear.sh`
 
 [Script](../scenarios/linux/log-clear.sh) · [sidecar](../scenarios/linux/log-clear.yaml) · `T1070.002 ×1` ·
