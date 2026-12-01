@@ -319,6 +319,21 @@ per write into a process other than the caller; the read alone raises nothing. T
 is unchanged and the script checks that it is still alive afterwards. Root is needed because the
 kernel applies the ptrace access check, and Yama with it, to both calls.
 
+### `proc-mem-inject.sh`
+
+[Script](../scenarios/linux/proc-mem-inject.sh) · [sidecar](../scenarios/linux/proc-mem-inject.yaml) ·
+`T1055.009 ×1` · root, `python3`
+
+The third injection path, through the target's memory file. A Python sibling of a `sleep` opens
+`/proc/<sleep>/mem` read-write and reads 8 bytes of the target's first writable mapping at their
+address. It then writes the same bytes back at the same offset. No ptrace request and no
+`process_vm_writev` are made, and the kernel would let the write through even to a read-only text
+page. The sensor's path filter drops only reads under `/proc`, so the write-intent open is
+reported. `ProcMemState::on_file_open` raises one alert when the writer is neither the target nor
+the target's parent: gdb writes its breakpoints into the program it runs through this file, and
+stays silent. The target's memory is unchanged and the script checks that it is still alive
+afterwards. Root is needed because Yama refuses the write open for a non-descendant.
+
 ### `log-clear.sh`
 
 [Script](../scenarios/linux/log-clear.sh) · [sidecar](../scenarios/linux/log-clear.yaml) · `T1070.002 ×1` ·

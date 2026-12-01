@@ -64,6 +64,7 @@ Unless noted, a scenario runs as an ordinary user against an agent started with
 | `kernel-module-load.sh` | The distribution's `dummy` module copied under `/tmp` and loaded from there with `insmod` (no interface created), then unloaded | `T1547.006` | root, `insmod` (kmod), a `dummy` module not loaded |
 | `ptrace-inject.sh` | A Python process attaches to a `sleep` it did not start, writes one word of its memory back unchanged, detaches | `T1055.008` | root, `python3` |
 | `process-vm-write-inject.sh` | A Python process reads 8 bytes of a `sleep` it did not start and writes them back with `process_vm_writev(2)`, no ptrace attach | `T1055` | root, `python3` |
+| `proc-mem-inject.sh` | A Python process opens the `/proc/<pid>/mem` of a `sleep` it did not start read-write and writes 8 bytes back unchanged, no ptrace call | `T1055.009` | root, `python3` |
 | `systemd-unit-start.sh` | A oneshot unit written under `/etc/systemd/system/` and started, then a long-installed distribution unit started, which must stay silent | `T1543.002` (two alerts: the file, the start) | root, `systemctl` |
 | `timestomp-linux.sh` | File times set explicitly three ways, next to a write, a plain `touch` and a `chmod` that must stay silent | `T1070.006` (three alerts) | `bpf` in the active LSM list, kernel 6.3 or later |
 | `signal.sh` | Unprivileged `SIGTERM` and `SIGKILL` aimed at the agent, amid unrelated signal traffic | `T1562.001` | root; the `kill` and `verify-kill` modes restart the agent |

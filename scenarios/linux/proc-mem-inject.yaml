@@ -1,0 +1,24 @@
+name: proc-mem-inject
+platform: linux
+script: proc-mem-inject.sh
+simulates: >
+  Process injection through /proc/<pid>/mem (T1055.009, Proc Memory): a process opens the
+  mem file of a `sleep` it did not start read-write, reads 8 bytes of a writable mapping and
+  writes the same 8 bytes back at the same offset, with no ptrace call. The target's memory
+  is unchanged and the target is the scenario's own, killed on exit.
+expected_detections:
+  - technique: "T1055.009"
+    rule: ProcMemState::on_file_open   # crates/rules/src/proc_mem_state.rs — a write-intent
+                                       # open of /proc/<pid>/mem by a process other than the
+                                       # target and its parent
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-01 on Debian 12 (6.1.0-17-amd64) under VirtualBox, scenario run as
+  root by the rig. The sensor reports the O_RDWR open of /proc/<sleep>/mem from the Python
+  writer. Agent `89892818` (no rule reads it): 0 alerts. Agent with ProcMemState: exactly 1
+  T1055.009 alert naming both pids. Control run under the same agent, same day: `gdb`
+  running its own program opens /proc/<child>/task/<tid>/mem read-write and raises nothing;
+  `gdb -p` on an unrelated `sleep`, writing one stack byte, raises T1055.009 (through the
+  task/<tid>/mem path). In the full Debian 12 set run with that agent (31 pass, 1 skipped),
+  T1055.009 fired in this scenario only.
