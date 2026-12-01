@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Checks the agent-harness helpers in scenarios/common.ps1 and that every
+    Checks the agent-harness helpers in scenarios/windows/common.ps1 and that every
     tracked PowerShell script parses. Runs unprivileged on any pwsh (CI: Linux)
     and starts nothing: Start-ScenarioAgent is only driven to its first
     precondition.
@@ -10,7 +10,7 @@
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 $repo = Split-Path -Parent $PSScriptRoot
-. (Join-Path $repo "scenarios/common.ps1")
+. (Join-Path $repo "scenarios/windows/common.ps1")
 $failures = 0
 
 function Assert-That([string]$Description, [bool]$Condition, [string]$Detail = "") {
@@ -132,7 +132,7 @@ foreach ($script in $scripts) {
 # Every scenario declares its parameters (so a typo in a switch fails instead of
 # being ignored) and runs under strict mode. common.ps1 is dot-sourced: it
 # inherits the caller's.
-foreach ($script in ($scripts | Where-Object { $_ -like "scenarios/*.ps1" -and $_ -ne "scenarios/common.ps1" })) {
+foreach ($script in ($scripts | Where-Object { $_ -like "scenarios/windows/*.ps1" -and $_ -ne "scenarios/windows/common.ps1" })) {
     $ast = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $repo $script), [ref]$null, [ref]$null)
     $binding = $ast.ParamBlock -and @($ast.ParamBlock.Attributes | Where-Object { $_.TypeName.Name -eq "CmdletBinding" }).Count -eq 1
     Assert-That "$script has a [CmdletBinding()] param block" $binding

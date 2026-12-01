@@ -10,7 +10,7 @@
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 $repo = Split-Path -Parent $PSScriptRoot
-. (Join-Path $repo "scenarios/common.ps1")
+. (Join-Path $repo "scenarios/windows/common.ps1")
 $failures = 0
 
 function Assert-That([string]$Description, [bool]$Condition, [string]$Detail = "") {
@@ -63,7 +63,7 @@ try {
     $agent = [pscustomobject]@{ Dir = $work; Events = $events; Alerts = $alerts }
 
     # -- bits-job.ps1 --------------------------------------------------------------
-    Import-ScenarioFunction "scenarios/bits-job.ps1" @("Get-ScenarioVerdict")
+    Import-ScenarioFunction "scenarios/windows/bits-job.ps1" @("Get-ScenarioVerdict")
     $jobLine = "PASS  bits_job file_added + completed for synthaea284: states=[file_added,completed] comm=[bitsadmin.exe] (3 bits_job events in all)"
     $alertLine = "PASS  one T1197 alert for payload284.exe: pid=3 comm=payload284.exe executes C:\t\payload284.exe"
 
@@ -83,7 +83,7 @@ try {
     Assert-That "bits-job: no alerts file is a FAIL, not an error" ($lines[1] -eq "FAIL  one T1197 alert for payload284.exe: none") "got '$($lines[1])'"
 
     # -- windows-container.ps1 -------------------------------------------------------
-    Import-ScenarioFunction "scenarios/windows-container.ps1" @("Get-ExecContainerId", "Get-ScenarioVerdict", "Write-ProvisionalSiloIds", "Get-ServerSiloIds")
+    Import-ScenarioFunction "scenarios/windows/windows-container.ps1" @("Get-ExecContainerId", "Get-ScenarioVerdict", "Write-ProvisionalSiloIds", "Get-ServerSiloIds")
     $execs = @(Read-AgentEvents -Path $events -Type "exec")
     $run = [pscustomobject]@{ Id = $containerId; HostPid = 11 }
     $records = @([pscustomobject]@{ Eid = 22; JobId = "220"; ContainerId = "x" })

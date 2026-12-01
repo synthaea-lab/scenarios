@@ -120,7 +120,7 @@ scenarios checkout and on the fixtures in its
 disagree. To see what the Linux runner reads from one sidecar:
 
 ```sh
-bash ../rig/runner/run-scenarios.sh --expectations scenarios/beacon.yaml
+bash ../rig/runner/run-scenarios.sh --expectations scenarios/linux/beacon.yaml
 ```
 
 ```text
@@ -177,15 +177,18 @@ Three mechanisms in this repository protect those bytes:
 
 | Mechanism | What it does |
 | --- | --- |
-| [`.gitattributes`](../.gitattributes) | `scenarios/*.yaml text eol=lf`, so no checkout, Windows included, rewrites line endings |
+| [`.gitattributes`](../.gitattributes) | `scenarios/**/*.yaml text eol=lf`, so no checkout, Windows included, rewrites line endings |
 | [`scenarios/sidecars.sha256`](../scenarios/sidecars.sha256) | The `sha256sum` line of every tracked sidecar. [`tools/check-sidecar-bytes.py`](../tools/check-sidecar-bytes.py) fails on a sidecar whose bytes differ, a sidecar missing from the manifest, or a manifest line for an untracked file |
-| The `retrain` label | The CI workflow ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml), job `sidecar-bytes`) fails a pull request that modifies, renames or deletes an existing sidecar unless the pull request carries the `retrain` label |
+| The `retrain` label | The CI workflow ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml), job `sidecar-bytes`) compares sidecars by content keyed by scenario name (the stem) between the base and the head, and fails a pull request that changes an existing sidecar's bytes or removes it unless the pull request carries the `retrain` label |
 
 The rules that follow:
 
 - **Adding** a sidecar is always allowed. Add its line to the manifest.
-- **Editing, renaming or deleting** an existing sidecar is allowed only together with a retrain of
-  the models bound to it. Label the pull request `retrain`, and regenerate the manifest.
+- **Moving** a sidecar between platform folders with its bytes intact is allowed: the records are
+  bound to the bytes, not the path, so the gate (which keys by name and content) does not flag it.
+  Regenerate the manifest for the new paths.
+- **Editing or deleting** an existing sidecar is allowed only together with a retrain of the models
+  bound to it. Label the pull request `retrain`, and regenerate the manifest.
 - A wrong count in an existing sidecar is therefore not fixed in place for convenience. Note the
   observation in the scenario's header comment or in the rig's catalog note, and fold the fix
   into the next retrain.
@@ -193,10 +196,10 @@ The rules that follow:
 Regenerate the manifest from the repository root:
 
 ```sh
-git ls-files 'scenarios/*.yaml' | xargs sha256sum > scenarios/sidecars.sha256
+git ls-files 'scenarios/**/*.yaml' | xargs sha256sum > scenarios/sidecars.sha256
 python3 tools/check-sidecar-bytes.py
 ```
 
 ```text
-21 sidecar(s), all match scenarios/sidecars.sha256
+50 sidecar(s), all match scenarios/sidecars.sha256
 ```

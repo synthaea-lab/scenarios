@@ -1,0 +1,35 @@
+name: powershell-v2-downgrade
+platform: windows
+script: powershell-v2-downgrade.ps1
+simulates: >
+  A PowerShell engine downgrade used for evasion (T1059.001): three
+  `powershell.exe -version 2 -EncodedCommand` invocations of a payload that
+  decodes to `Write-Host hello`. Requesting the v2 engine sidesteps AMSI and
+  script-block logging where that engine is present, but the agent reads the
+  command line from the kernel process-creation provider, so each encoded
+  invocation is still detected regardless of the engine version.
+expected_detections:
+  - technique: "T1059.001"
+    rule: check_encoded_powershell   # crates/rules/src/stateless/execution.rs, on the kernel ETW command line
+    min_count: 3
+    tolerance: 0
+  - technique: "T1059.001/T1027"
+    rule: Sigma rule sigma/windows/powershell_encoded.yml   # the rules repository; matches each invocation
+    min_count: 3
+    tolerance: 0
+  - technique: "T1059"
+    rule: self-spawn   # crates/rules/src/state.rs: three children of one name under one parent within 30 s
+    min_count: 1
+    tolerance: 0
+  - technique: "T1562.010"
+    rule: PowerShell version-2 down-level engine requested   # Sigma rule sigma/windows/powershell_v2_downgrade.yml (rules#9); one per invocation
+    min_count: 3
+    tolerance: 0
+notes: >
+  Live-tested 2026-11-30 on win11 (build 10.0.26200), agent d5f6a518: PASS, T1059.001 x3,
+  T1059.001/T1027 x3 and T1059 x1 (self-spawn: three powershell.exe children of one parent in
+  30s). The down-level `-version 2` engine does not evade the command-line rule; each child's
+  encoded command line is captured from the kernel. The `-version 2` downgrade flag is now caught
+  on its own too: the Sigma rule `PowerShell version-2 down-level engine requested` (T1562.010,
+  rules#9) fired x3, once per invocation. Re-tested 2026-11-30 on win11 (build 10.0.26200) against
+  agent f75d6957 (ppid/T1134.004 work) and rules 98bfb41 (the Sigma rule).

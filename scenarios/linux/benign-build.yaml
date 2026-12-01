@@ -1,0 +1,12 @@
+name: benign-build
+platform: linux
+script: benign-build.sh
+simulates: >
+  An ordinary developer build: a hello-world C program in a throwaway git repository is
+  cloned, built with make/cc (the compiler writes a new executable) and run once.
+expected_detections: []
+notes: >
+  No-false-kills baseline (roadmap.md section 2): empty expected_detections. Lab: debian12
+  (kernel 6.1.0-17, agent 1d853889), 2026-11-30, two runs, PASS both times -- an ordinary git
+  clone, make/cc compile and run of a hello-world under $HOME raised nothing. A clean benign
+  workload.

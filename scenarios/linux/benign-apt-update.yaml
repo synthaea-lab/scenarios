@@ -1,0 +1,15 @@
+name: benign-apt-update
+platform: linux
+script: benign-apt-update.sh
+simulates: >
+  An ordinary package-metadata refresh: apt-get update forks apt/http helpers that connect to
+  the configured mirrors and rewrite the package indices under /var/lib/apt/lists/.
+expected_detections: []
+notes: >
+  No-false-kills baseline (roadmap.md section 2): empty expected_detections, so any alert is a
+  false positive, reported as unexpected. Lab: debian12 (kernel 6.1.0-17, agent 1d853889),
+  2026-11-30, two runs, UNEXPECTED both times (deterministic). Fired: T1059.004 x36 -- the argv
+  base64-decode rule matches the ~36 `base64 -d` child processes apt spawns while refreshing the
+  indices; and T1059/T1071 x4 -- the spawn_connect / rule_respawn_connect correlator on apt's
+  `http` acquire method connecting to the mirror (roadmap.md section 3). Both are false positives
+  on an ordinary `apt-get update`.

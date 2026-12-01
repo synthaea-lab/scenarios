@@ -1,0 +1,16 @@
+name: benign-apt-install
+platform: linux
+script: benign-apt-install.sh
+simulates: >
+  An ordinary package install and removal: apt-get installs GNU hello (dpkg unpacks files and
+  runs maintainer scripts), the scenario runs the new binary once, then purges the package.
+expected_detections: []
+notes: >
+  No-false-kills baseline (roadmap.md section 2): empty expected_detections, so any alert is a
+  false positive, reported as unexpected. Lab: debian12 (kernel 6.1.0-17, agent 1d853889),
+  2026-11-30, two runs, UNEXPECTED both times. Fired: T1059.004 x36 (apt's `base64 -d`
+  children), T1059/T1071 x4-5 (spawn_connect on apt's `http` method; the count jitters as the
+  correlator re-fires, as in beacon.yaml), T1070.002 x2 (apt-get deleting its own
+  /var/log/apt/eipp.log.xz -- the log-clear rule), and T1003.008 x2 (dpkg-preconfigure reading
+  /etc/shadow during package configuration -- the credential-read rule). All false positives on
+  an ordinary package install, run and purge.

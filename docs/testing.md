@@ -38,7 +38,7 @@ pwsh -NoProfile -File tools/test-scenario-verdicts.ps1
 
 # Compiled stimuli: syntax and type checks only, no binary is produced
 git ls-files -z '*.c' | xargs -0 -r -n 1 gcc -fsyntax-only -Wall -Wextra -Werror -pthread
-rustc --edition 2021 --crate-type bin --emit=metadata -D warnings --out-dir "$(mktemp -d)" scenarios/v652-beacon.rs
+rustc --edition 2021 --crate-type bin --emit=metadata -D warnings --out-dir "$(mktemp -d)" scenarios/linux/v652-beacon.rs
 
 # Sidecars
 python3 tools/check-sidecar-bytes.py

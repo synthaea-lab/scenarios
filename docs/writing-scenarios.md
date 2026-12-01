@@ -46,10 +46,11 @@ Those are therefore part of what the scenario asserts, and shell conveniences ch
 
 ## Shell helpers: `lib/common.sh`
 
-Every Linux scenario except `signal.sh` sources the shared helpers:
+Every Linux scenario except `signal.sh` sources the shared helpers; from its
+`scenarios/linux/` folder the path climbs two levels to the repository root:
 
 ```sh
-. "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/../../lib/common.sh"
 ```
 
 Sourcing it installs an `EXIT` trap. Do not install your own: a second `trap ... EXIT` replaces
@@ -68,7 +69,7 @@ that sets one.
 
 Because steps run in reverse, register a removal before the thing that must be undone first. For
 a step whose argument is only known at exit, register a small named function (as
-`restore_profile` in [`persistence-write.sh`](../scenarios/persistence-write.sh) does).
+`restore_profile` in [`persistence-write.sh`](../scenarios/linux/persistence-write.sh) does).
 
 ### Listeners and fake parents
 
@@ -141,28 +142,28 @@ tokens are what the rig quotes from a failing scenario's log.
 
 ## Adding a Linux scenario
 
-1. **Write `scenarios/<name>.sh`.** Start with `#!/usr/bin/env bash`, then a header comment that
-   says what the scenario simulates, which agent detection it exercises (function and file), what
-   it needs on the host, how to run it and the exact alert text to expect. Then
+1. **Write `scenarios/linux/<name>.sh`.** Start with `#!/usr/bin/env bash`, then a header comment
+   that says what the scenario simulates, which agent detection it exercises (function and file),
+   what it needs on the host, how to run it and the exact alert text to expect. Then
    `set -euo pipefail` (or `set -uo pipefail` when the script must survive a failing command to
    judge it), source `lib/common.sh`, check preconditions, and perform the technique. Make it
-   executable: `chmod +x scenarios/<name>.sh`.
+   executable: `chmod +x scenarios/linux/<name>.sh`.
 2. **Run it on a test machine** against a live agent, several times, on more than one kernel if
    the detection depends on the sensor. Record what fired and how often.
-3. **Write `scenarios/<name>.yaml`** in the [sidecar format](sidecar-format.md), with the
-   measured counts and the reasoning in `notes`. Check what the rig reads from it, from a rig
-   checkout beside this one:
+3. **Write `scenarios/linux/<name>.yaml`** in the [sidecar format](sidecar-format.md), with its
+   `platform: linux` field (it chooses the folder), the measured counts and the reasoning in
+   `notes`. Check what the rig reads from it, from a rig checkout beside this one:
 
    ```sh
-   bash ../rig/runner/run-scenarios.sh --expectations scenarios/<name>.yaml
+   bash ../rig/runner/run-scenarios.sh --expectations scenarios/linux/<name>.yaml
    ```
 
 4. **Add the sidecar to the manifest.** The new file must be tracked for `git ls-files` to list
    it:
 
    ```sh
-   git add scenarios/<name>.yaml
-   git ls-files 'scenarios/*.yaml' | xargs sha256sum > scenarios/sidecars.sha256
+   git add scenarios/linux/<name>.yaml
+   git ls-files 'scenarios/**/*.yaml' | xargs sha256sum > scenarios/sidecars.sha256
    python3 tools/check-sidecar-bytes.py
    ```
 
@@ -182,7 +183,7 @@ Once merged, the sidecar's bytes are frozen: a later change needs a retrain
 
 ## Adding a Windows scenario
 
-1. Write `scenarios/<name>.ps1` in ASCII, with a comment-based help header (`.SYNOPSIS`,
+1. Write `scenarios/windows/<name>.ps1` in ASCII (with `platform: windows` in its sidecar), with a comment-based help header (`.SYNOPSIS`,
    `.DESCRIPTION`, `.NOTES` with usage and the expected alert, `.LINK` to the ATT&CK page), a
    `[CmdletBinding()]` parameter block, `$ErrorActionPreference = "Stop"`, then dot-source the
    helpers and turn on strict mode:

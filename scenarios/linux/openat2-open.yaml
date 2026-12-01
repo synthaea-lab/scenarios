@@ -1,0 +1,22 @@
+name: openat2-open
+platform: linux
+script: openat2-open.sh
+simulates: >
+  Reading a watched credential file (/etc/shadow, T1003.008 CREDENTIAL-READ) through
+  openat2(2) instead of open(2)/openat(2), the two open syscalls the Linux file sensor hooks.
+  The same open through openat(2) raises T1003.008; openat2 is the only thing changed, and no
+  byte of the file is read.
+expected_detections:
+  - technique: "T1003.008"
+    rule: CredentialReads::check   # crates/rules/src/credfiles.rs — a non-auth-stack read of
+                                   # the shadow files, raised from a FileOpenEvent
+    min_count: 1
+    tolerance: 0
+notes: >
+  Gap CLOSED in agent#445. Re-tested 2026-11-30 on debian12 (kernel 6.1.0-17-amd64, ort-compat)
+  against agent main (1d853889, the openat2 dispatch): PASS, T1003.008 x1 —
+  `opened /etc/shadow for reading from outside the authentication stack`. The eBPF file sensor
+  now dispatches sys_enter_openat2 and emits a FileOpenEvent like openat (reading how->flags from
+  the open_how struct, emitting even when that read fails), so CredentialReads::check sees the
+  open. Positive control proc-name-spoof (same read via openat) still raises exactly 1. Promoted
+  from set=gap to set=default.

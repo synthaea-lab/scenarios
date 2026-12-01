@@ -12,6 +12,16 @@ relative to the [agent](https://github.com/synthaea-lab/agent) repository. Usage
 the agent (`target/release/agent run`) run in an agent checkout; the scenario itself runs from the
 root of this repository.
 
+## Layout
+
+Each scenario lives in a per-platform folder chosen by its sidecar's `platform:` field:
+`scenarios/linux/<name>.{sh,yaml}` for Linux, `scenarios/windows/<name>.{ps1,yaml}` for Windows.
+A scenario's script, its sidecar and the helpers it needs (a YARA rule, a compiled stimulus) sit
+together in that folder. The shared PowerShell helpers are in `scenarios/windows/common.ps1`; the
+shared shell helpers are in `lib/common.sh` at the repository root, which each Linux script sources
+through `../../lib/common.sh`. The sidecar-hash manifest `scenarios/sidecars.sha256` stays at the
+`scenarios/` root.
+
 ## Linux
 
 Unless noted, a scenario runs as an ordinary user against an agent started with
@@ -56,6 +66,22 @@ Unless noted, a scenario runs as an ordinary user against an agent started with
 | `timestomp-linux.sh` | File times set explicitly three ways, next to a write, a plain `touch` and a `chmod` that must stay silent | `T1070.006` (three alerts) | `bpf` in the active LSM list, kernel 6.3 or later |
 | `signal.sh` | Unprivileged `SIGTERM` and `SIGKILL` aimed at the agent, amid unrelated signal traffic | `T1562.001` | root; the `kill` and `verify-kill` modes restart the agent |
 
+### Fileless execution and credential-access evasion
+
+Scenarios that exercise an evasion mechanism before a benign, marked action. The two marked
+`gap` reach a watched credential file through a sensor blind spot (a known, issue-tracked gap):
+the agent does not yet detect them, so the rig runs them only by name, not in the gated default
+set, and reports the miss as a finding rather than a failing test (see the
+[rig](https://github.com/synthaea-lab/rig) `set=gap` column). `proc-name-spoof.sh` reads the
+same file through plain `openat(2)` and is their positive control.
+
+| Scenario | Simulates | Expected detection | Needs |
+| --- | --- | --- | --- |
+| `memfd-exec.sh` | A benign ELF (`/bin/true`) copied into a `memfd_create(2)` anonymous file and executed from `/proc/self/fd/<n>`, never touching disk | `T1620` | `python3` |
+| `proc-name-spoof.sh` | A process renamed to `sshd` with `prctl(PR_SET_NAME)` then reading `/etc/shadow` through `openat(2)`; the masquerade must not evade the credential-read rule | `T1003.008` | root, `python3` |
+| `openat2-open.sh` | `/etc/shadow` opened through the unhooked `openat2(2)` syscall instead of `openat(2)` | `T1003.008` (gap: [agent#349](https://github.com/synthaea-lab/agent/issues/349)) | root, `python3`, kernel 5.6 or later |
+| `procfs-alias-read.sh` | `/etc/shadow` read through the `/proc/self/root/` alias, which the file sensor's path filter drops | `T1003.008` (gap: [agent#357](https://github.com/synthaea-lab/agent/issues/357)) | root, `python3` |
+
 ### Ransomware and response
 
 | Scenario | Simulates | Expected detection | Needs |
@@ -86,6 +112,22 @@ the configuration.
 | --- | --- | --- | --- |
 | `prevalence-lineage.sh` | The `lineage.sh` chain from a directory named by `TAG`, run on two hosts | `T1059`, with the case showing how many hosts saw the transition | Two hosts with agents uploading to a [control plane](https://github.com/synthaea-lab/server) (not `--standalone`); `TAG` set |
 
+### Benign corpus (no detection expected)
+
+The inverse of the attack scenarios: ordinary, harmless admin and developer activity that must
+raise **nothing**. Each has an empty `expected_detections`, so any alert the agent raises is a
+false-positive finding, reported as `unexpected` by the [rig](https://github.com/synthaea-lab/rig)
+runner (`set=benign`, run only by name, never in the gated default set). They feed the
+no-false-kills calibration corpus (roadmap §2). Each exercises a real workload and cleans up
+after itself.
+
+| Scenario | Simulates | Expected detection | Needs |
+| --- | --- | --- | --- |
+| `benign-apt-update.sh` | `apt-get update`: an ordinary package-metadata refresh | None (benign) | root, `apt-get` |
+| `benign-apt-install.sh` | A tiny package (GNU `hello`) installed, run once and purged | None (benign) | root, `apt-get`, `dpkg` |
+| `benign-build.sh` | A hello-world C program cloned from a local git repo and built and run with `make`/`cc` | None (benign) | `git`, `make`, `cc` |
+| `benign-systemd-timer.sh` | A long-installed distribution oneshot (`apt-daily.service`, else `systemd-tmpfiles-clean.service`) started as its timer would | None (benign) | root, `systemctl` |
+
 ## Windows
 
 The Windows scenarios run on a stock Windows PowerShell 5.1, under any locale. They have no
@@ -99,12 +141,24 @@ sidecars yet; each script's header states what must fire.
 | `create-account-persistence.ps1` | `net user /add` of a local account outside any privileged group, then deleted | `T1136.001` | Administrator |
 | `bits-job.ps1` | `bitsadmin /transfer` of a `whoami.exe` copy from a local listener, then run | `T1197` | Self-checking with `-AgentExe`, which needs Administrator |
 | `windows-container.ps1` | Processes in a process-isolated container and on the host | No alert: container attribution on the container's processes only | Administrator; the Containers feature and Docker in Windows-containers mode (Windows Server 2025, or Windows 11 22H2 or later Pro or Enterprise); self-checking with `-AgentExe` |
+| `amsi-bypass.ps1` | A `powershell.exe -Command` that names AMSI internals so AMSI scans them; the scanner is not disabled | `T1562.001` | AMSI ETW provider captured |
+| `etw-patch.ps1` | This PowerShell silences its own managed ETW provider (process-local), then runs an encoded command | `T1059.001`, `T1059.001/T1027` | |
+| `powershell-v2-downgrade.ps1` | Three `powershell.exe -version 2 -EncodedCommand` invocations | `T1059.001`, `T1059.001/T1027`, `T1059` | |
+| `defender-exclusion-add.ps1` | A Defender path exclusion added with `Set-MpPreference`, then removed | `T1562.001` | Administrator; Defender active |
+| `ppid-spoof.ps1` | A benign child created with a spoofed parent (`PROC_THREAD_ATTRIBUTE_PARENT_PROCESS`) | `T1134.004` (**gap**: not raised yet, agent#32) | Administrator |
+
+The last five are EDR-evasion scenarios: each runs the real mechanism through a benign, marked,
+reversible stand-in. Four assert a detection that fires (lab-validated on `win11`, build
+10.0.26200, agent `d5f6a518`, 2026-11-30: AMSI `T1562.001`, the encoded command line through
+an in-process ETW blind, the `-version 2` downgrade, and the Defender exclusion all detected);
+`ppid-spoof` is a `gap` scenario whose sidecar names the technique the agent does not raise yet
+(a reparented child is attributed to the spoofed parent, agent#32).
 
 The self-checking scenarios write a lab agent configuration, start the agent, run, stop it and
 print `PASS` or `FAIL` per expectation:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scenarios\bits-job.ps1 -AgentExe ..\agent\target\release\agent.exe
+powershell -ExecutionPolicy Bypass -File scenarios\windows\bits-job.ps1 -AgentExe ..\agent\target\release\agent.exe
 ```
 
 `common.ps1` holds the helpers the Windows scenarios share; it is not a scenario.
@@ -121,7 +175,7 @@ powershell -ExecutionPolicy Bypass -File scenarios\bits-job.ps1 -AgentExe ..\age
 To run the syscall-exit check on a Linux test machine with the agent capturing events:
 
 ```sh
-gcc -O2 -Wall -Wextra -pthread scenarios/pending-syscall-exit-exec.c -o /tmp/pending-syscall-exit-exec
+gcc -O2 -Wall -Wextra -pthread scenarios/linux/pending-syscall-exit-exec.c -o /tmp/pending-syscall-exit-exec
 sudo /tmp/pending-syscall-exit-exec
 ```
 
@@ -156,3 +210,8 @@ A scenario passes when every listed technique fires between `min_count` and
 `min_count + tolerance` times. The [rig](https://github.com/synthaea-lab/rig) runner and the
 [ML](https://github.com/synthaea-lab/ml) scenario replay read these files. Before editing an
 existing sidecar, read the sidecar rules in [CONTRIBUTING.md](../CONTRIBUTING.md#sidecars).
+
+A **benign-corpus** sidecar instead declares an empty list, `expected_detections: []`: the
+scenario is ordinary activity that must raise nothing, so there is no technique to match and
+any alert the agent raises is a false positive. The rig runs these with `set=benign` and
+reports every alert as `unexpected`.
