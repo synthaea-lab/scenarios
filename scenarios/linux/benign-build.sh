@@ -59,7 +59,13 @@ git -C "$REPO" add -A
 git -C "$REPO" commit -q -m "hello world"
 
 say "Cloning the repository and building it with make..."
-git clone -q "$REPO" "$CLONE"
+# The clone is a new repository with no user.email, and `git clone` writes a reflog entry, which
+# needs a committer identity. Without one git derives the address from the machine's name, and
+# where that name is not in /etc/hosts (Rocky and other RHEL images) it asks the DNS resolver:
+# a spawned process with a network connection, which the agent reports as T1059/T1071. The same
+# identity as the source repository, given for this command only, keeps the clone off the network.
+git -c user.email=scenario@synthaea.invalid -c user.name="Synthaea Scenario" \
+  clone -q "$REPO" "$CLONE"
 make -C "$CLONE"
 
 say "Running the freshly built binary once..."
