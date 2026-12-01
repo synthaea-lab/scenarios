@@ -235,7 +235,9 @@ listener absent from the agent's startup snapshot. It reads the netlink `sock_di
 seconds ([netlink](https://github.com/synthaea-lab/agent/blob/main/docs/sensors/linux/netlink.md)),
 so the script holds the listener for 12 seconds before connecting. Then it sends `id` through the
 shell and fails with exit 1 if no `uid=` comes back: a scenario that passes without a working
-shell behind the port proves nothing. The client `nc`, spawned and then connecting, raises
+shell behind the port proves nothing. The client keeps its input open for 2 seconds after the
+commands, because Ncat (the `nc` of RHEL, Rocky and Fedora) closes the connection as soon as its input
+ends and the answer never arrives. The client `nc`, spawned and then connecting, raises
 `T1059/T1071` from `rule_spawn_connect`.
 
 Start the agent before this scenario: a listener present at startup is baseline and never alerts.
@@ -352,6 +354,17 @@ dropped the same way, from a writable directory, where `modprobe` only loads fro
 `/proc/<pid>/fd`, lies outside `/lib/modules/` and `/usr/lib/modules/`. The module is loaded with
 `numdummies=0`, so no network interface appears. The script refuses to run (exit 2) when `dummy`
 is already loaded, so it never unloads a module the host uses.
+
+RHEL, Fedora and Arch ship compressed modules (`dummy.ko.xz`, `.ko.zst`). `insmod` decompresses
+such a file itself and passes the image from memory (`init_module(2)`): the load has no file
+descriptor, so the agent has no path to judge and raises nothing. The script therefore decompresses
+the staged copy first (`xz`, `zstd` or `gzip`), which is also what a dropped rootkit looks like.
+A module loaded from a memory image is a separate gap of the rule, not covered here.
+
+It waits 12 s before loading: the sensor reads `/proc/<pid>/fd` after the fact and `insmod` exits
+within a millisecond, and right after the agent starts the drain is late (Rocky 9.7, kernel 5.14:
+0 alerts in 10 runs started at once, 10 in 10 after 12 s). A host that drains slower than that
+loses the path and raises nothing.
 
 ### `timestomp-linux.sh`
 

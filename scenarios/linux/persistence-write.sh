@@ -29,14 +29,16 @@ MARKER="# synthaea-scenario-test-persistence-marker (harmless — added and remo
 # A backup-and-restore cleanup, not the old grep-filter-into-a-new-file dance: that
 # approach created a new inode on restore, losing permissions and — for a dotfile
 # manager's symlinked .bashrc — replacing the symlink with a plain file (#431
-# review). cp -p preserves both; restoring by writing the backup's content back in
-# place keeps the original inode. The backup's own name deliberately doesn't
-# contain ".bashrc", so creating/removing it never itself matches the rule.
+# review). Restoring by writing the backup's content back in place keeps the original
+# inode, permissions and symlink, so only the content is copied: not `cp -p`, which also sets
+# the copy's times explicitly and raises T1070.006 on a kernel whose `inode_setattr` hook the
+# agent attaches. The backup's own name deliberately doesn't contain ".bashrc", so
+# creating/removing it never itself matches the rule.
 EXISTED=0
 [ -e "$TARGET" ] && EXISTED=1
 BACKUP=$(mktemp /tmp/synthaea-scenario-profile.XXXXXX)
 add_cleanup rm -f "$BACKUP"
-[ "$EXISTED" -eq 1 ] && cp -p "$TARGET" "$BACKUP"
+[ "$EXISTED" -eq 1 ] && cp "$TARGET" "$BACKUP"
 
 # restore_profile — put TARGET back as it was before the append (registered after the
 # backup's removal, so it runs first).

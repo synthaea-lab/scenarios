@@ -40,11 +40,26 @@ MODULE_FILE=$(modinfo -n "$MODULE" 2>/dev/null) || die_precondition "this kernel
 make_workdir WORKDIR /tmp "synthaea-scenario-kernel-module-load-"
 STAGED="$WORKDIR/${MODULE_FILE##*/}"
 cp "$MODULE_FILE" "$STAGED"
+# RHEL, Fedora and Arch compress their modules (.ko.xz, .ko.zst, .ko.gz). insmod then
+# decompresses the file itself and passes the image from memory (init_module), so the load has
+# no file descriptor and the agent cannot tell where it came from. A module an intruder drops is
+# a plain .ko loaded with finit_module, which is what this scenario stages. The output goes
+# through a redirection: xz, zstd and gzip given a file name copy its times onto the result, an
+# explicit timestamp change the agent reports as T1070.006.
+case $STAGED in
+    *.xz)  require_command xz "install xz";     xz -dc "$STAGED" > "${STAGED%.xz}";   rm -f "$STAGED"; STAGED=${STAGED%.xz} ;;
+    *.zst) require_command zstd "install zstd"; zstd -dc -q "$STAGED" > "${STAGED%.zst}"; rm -f "$STAGED"; STAGED=${STAGED%.zst} ;;
+    *.gz)  require_command gzip "install gzip"; gzip -dc "$STAGED" > "${STAGED%.gz}";  rm -f "$STAGED"; STAGED=${STAGED%.gz} ;;
+esac
 
 # [ -d ] first, so a run whose load failed issues no rmmod.
 unload_module() { [ -d "/sys/module/$MODULE" ] && rmmod "$MODULE"; true; }
 add_cleanup unload_module
 
+# The agent names the file of a finit_module load by reading /proc/<pid>/fd, after the fact, and
+# insmod exits within a millisecond. Right after the agent starts it drains late, so the fd is
+# gone: Rocky 9.7 (kernel 5.14) gave 0 alerts in 10 runs started at once and 10 in 10 after 12 s.
+sleep 12
 say "Loading $STAGED (kernel module from a staging directory, T1547.006)..."
 insmod "$STAGED" numdummies=0
 
