@@ -1,0 +1,28 @@
+name: benign-scheduled-task
+platform: windows
+script: benign-scheduled-task.ps1
+simulates: >
+  Ordinary scheduled-task administration near the T1053.005 attack surface but benign:
+  schtasks.exe /Create of a one-shot task whose action is `cmd.exe /c exit`, schtasks.exe /Run
+  to run it once, then schtasks.exe /Delete. The create/run/delete lifecycle is the benign
+  workload; what the task runs exits immediately and changes nothing.
+expected_detections: []
+notes: >
+  No-false-kills baseline (roadmap.md section 2): empty expected_detections, so any alert is a
+  false positive, reported as unexpected. Needs Administrator (the rig runs elevated).
+
+  Lab: win11 (Windows 11, build 26200) under libvirt, agent ee3ce051, rules 98bfb41,
+  2026-12-01, two runs: FALSE POSITIVE, 1 alert line each run, deterministic --
+
+    T1053.005 -- task=SynthaeaBenignTask pid=<id>: scheduled task persistence created --
+    action path: cmd.exe /c exit
+
+  Ordinary administrative task creation raises the same alert as the attack scenario. Cause:
+  Windows writes a Security 4698 (task registered) whether the client is schtasks.exe or the
+  ScheduledTasks cmdlets, and the stateless rule check_scheduled_task_persistence
+  (agent crates/rules/src/stateless/execution.rs, deduplicated across the 4698 and the
+  TaskScheduler/Operational 106 by crates/rules/src/task_registration.rs) raises T1053.005 on
+  the 4698 with no benign-registration gate -- the no-false-kills finding this scenario exists
+  to surface (the Windows analogue of what the apt lineage gate did for T1059.004 on Linux,
+  agent#446/#447). Triage: the lead decides the gate (e.g. task author / run level / known
+  maintenance names); not fixed here.

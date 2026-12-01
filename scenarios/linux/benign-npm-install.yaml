@@ -1,0 +1,30 @@
+name: benign-npm-install
+platform: linux
+script: benign-npm-install.sh
+simulates: >
+  An ordinary Node.js dependency install: npm forks a tree of short-lived helpers, connects to
+  the registry over HTTPS, unpacks an archive and writes a new node_modules tree under a
+  throwaway project in $HOME (a dependency-free package, isarray).
+expected_detections: []
+notes: >
+  No-false-kills baseline (roadmap.md section 2): empty expected_detections, so any alert is a
+  false positive, reported as unexpected.
+
+  Lab: debian12 (kernel 6.1.0-17-amd64), 2026-12-01, agent ee3ce051 (correlator §3 demotion,
+  agent#449), rules 98bfb41. UNEXPECTED (false positives), deterministic across two clean runs,
+  5 alert lines:
+    - T1046/T1210        "pid=<npm> comm=npm contacted 20 distinct destinations on port 0 in 10s — suspected scan/spread burst"
+    - T1105/T1059/T1071  "pid=<npm>: spawn + network connection + file write — complete dropper chain"
+    - T1105              "pid=<npm>: network connection + file write in the same window — suspected staging"
+    - RESPONSE-ESCALATE x2  "escalated <pid>:npm at High severity across 2 source(s): T1046/T1210, T1105/T1059/T1071[, T1105]"
+  Cause hypothesis: two independent sources fire and fuse. (1) The SCAN-SPREAD rule (agent
+  crates/rules/src/network_state.rs, T1046/T1210, issue #465) counts npm's connections to ~20
+  distinct registry/CDN hosts inside the window and reads the fan-out as a scan/spread burst.
+  (2) The correlator's dropper-chain and staging rules (crates/correlator/src/rules.rs) read
+  npm's download + node_modules writes + helper spawns as a dropper, as for pip. The two
+  sources fuse to High and write RESPONSE-ESCALATE (crates/pipeline/src/sink/mod.rs); in enforce
+  mode that would act -- the no-false-kills concern. The "port 0" in the scan/spread message
+  looks like the destination port is not being recorded for these flows, worth a look when this
+  is triaged.
+  Lab caveat: npm/node are not on the stock debian12 image, so the scenario SKIPs there; they
+  were apt-installed to exercise the workload.

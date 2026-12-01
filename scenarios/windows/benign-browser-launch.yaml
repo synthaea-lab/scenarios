@@ -1,0 +1,35 @@
+name: benign-browser-launch
+platform: windows
+script: benign-browser-launch.ps1
+simulates: >
+  An ordinary multi-process browser start: msedge.exe launched headless on a local `file:///`
+  page with a throwaway `--user-data-dir`, left to fork its GPU, crashpad, utility and renderer
+  children, then the whole tree killed by its root pid (taskkill /T) and the temp files removed.
+  SKIPs (exit 0) when msedge.exe is not installed.
+expected_detections: []
+notes: >
+  No-false-kills baseline (roadmap.md section 2): empty expected_detections, so any alert is a
+  false positive, reported as unexpected. A launcher forking a burst of same-named children that
+  touch the network resembles a self-spawn or injection burst, which is why a browser start
+  belongs in the corpus. Uses a dedicated profile and local page, so the user's real Edge is
+  never touched.
+
+  Lab: win11 (Windows 11, build 26200) under libvirt, agent ee3ce051, rules 98bfb41,
+  2026-12-01, three runs: FALSE POSITIVE, two alerts every run (with one extra ambient alert in
+  one run) --
+
+    T1059     -- pid=<id> comm=msedge.exe spawned 10x in 30s by ppid=<id> -- suspected self-spawn
+    T1003.001 -- pid=<id> comm=WmiPrvSE.exe ...: opened LSASS (pid=860) with a right that reaches
+                 its memory, access 0x410 (PROCESS_VM_READ), denied (status 0xc0000022)
+
+  The T1059 fires every run: msedge.exe forks ~10 same-named children (GPU, crashpad, utility,
+  renderers) within 30 s, and the self-spawn rule (agent crates/rules/src/state.rs, around line
+  499: N same-named children of one parent in 30 s) reads that burst as a self-spawn. The count
+  varied (the rule fired once or twice across runs as the child burst crossed its window
+  differently), the kind did not. The T1003.001 also reproduced every run: WmiPrvSE.exe opens
+  LSASS with PROCESS_VM_READ and is denied (0xc0000022), yet the LSASS-access rule flags the
+  denied open; it comes from WMI provider activity in the run window rather than from msedge
+  directly. One run additionally raised a T1059 self-spawn on SearchFilterHost.exe (the Windows
+  Search indexer spawning filter hosts) -- ambient background noise the same rule flags. Cause
+  of the core finding: the self-spawn rule has no browser/multi-process-app allowance. Triage:
+  the lead decides; not fixed here.

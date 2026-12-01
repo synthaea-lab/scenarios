@@ -1,0 +1,18 @@
+name: benign-curl-download
+platform: linux
+script: benign-curl-download.sh
+simulates: >
+  An ordinary HTTPS download: curl (else wget) resolves a hostname, connects out to a remote
+  address on :443 and writes a benign static file (a Debian mirror's Release index) to a
+  throwaway path. Nothing downloaded is executed.
+expected_detections: []
+notes: >
+  No-false-kills baseline (roadmap.md section 2): empty expected_detections, so any alert is a
+  false positive, reported as unexpected. The download half of ordinary tooling, a browser-like
+  fetch.
+
+  Lab: debian12 (kernel 6.1.0-17-amd64), 2026-12-01, agent ee3ce051, rules 98bfb41. Two runs,
+  PASS both times, 0 alert lines -- a single curl of a static file over HTTPS raises nothing. The
+  download alone (resolve + connect + one file write) does not trip the staging/dropper-chain
+  correlator: it takes the extra spawns and the many small writes of a package install for that
+  (see benign-pip-install / benign-npm-install).

@@ -1,0 +1,42 @@
+name: benign-edge-update-check
+platform: windows
+script: benign-edge-update-check.ps1
+simulates: >
+  The idle update checks a Windows desktop runs on its own: the Edge updater
+  (`MicrosoftEdgeUpdate.exe /ua /installsource scheduler`) and a Defender definition update
+  (`Update-MpSignature`). Each spawns a short-lived process that reaches out to Microsoft's
+  servers and exits. Both steps are guarded; a host missing both SKIPs (exit 0).
+expected_detections: []
+notes: >
+  No-false-kills baseline (roadmap.md section 2): empty expected_detections, so any alert is a
+  false positive, reported as unexpected. These are the two Windows idle false positives the
+  roadmap names (the Edge updater and the Defender platform/definition update). The alert lines
+  name the process, so an Edge finding and a Defender finding stay told apart.
+
+  Lab: win11 (Windows 11, build 26200) under libvirt, agent ee3ce051, rules 98bfb41,
+  2026-12-01, three runs (online; Edge updater and Update-MpSignature both ran every run).
+
+  Edge updater (MicrosoftEdgeUpdate.exe /ua): CLEAN -- no alert in any run. The roadmap's
+  Edge-updater idle FP was NOT reproduced at this agent.
+
+  Defender update: FALSE POSITIVE, but only when the update does real work. In the two runs
+  where Update-MpSignature actually applied an update (the definitions were stale), it raised,
+  deterministically:
+
+    T1134.004      -- pid=<id> comm=MpSigStub.exe: created with a spoofed parent -- claims parent
+                      pid=<a>, but the kernel named pid=<b> as the true creator
+    T1564.004 x10  -- pid=<id> comm=MsMpEng.exe: wrote to alternate data stream "WofCompressedData"
+                      of mpcache-<hash>.bin.<nn> -- data hidden outside the file's visible contents
+
+  In the third run Defender was already current (the prior run had just updated it), the update
+  "completed" with no cache work, and NOTHING fired -- so this FP is tied to Defender actually
+  performing an update, i.e. a genuine idle event, not every invocation. Cause: Defender
+  launches MpSigStub.exe reparented, so its reported ParentProcessID differs from the ETW
+  record's true creator, and the parent-PID-spoof rule (agent
+  crates/rules/src/stateless/privilege_escalation.rs, around line 86) reads that as a spoof;
+  and MsMpEng.exe stores its signature cache compressed with the Windows Overlay Filter, which
+  lives in a WofCompressedData alternate data stream, so the ADS-write rule
+  (crates/rules/src/stateless/defense_evasion.rs, around line 69) reads each cache write as an
+  ADS hide. Both are benign Defender behaviour. Triage: the lead decides (Defender-process
+  allowance for the spoof rule; a WofCompressedData/system-ADS allowance for the ADS rule); not
+  fixed here.

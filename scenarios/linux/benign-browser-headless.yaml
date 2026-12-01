@@ -1,0 +1,20 @@
+name: benign-browser-headless
+platform: linux
+script: benign-browser-headless.sh
+simulates: >
+  An ordinary headless browser render: a chromium/chrome binary renders a local file:// page
+  with --headless --dump-dom, fanning out into a tree of sandboxed child processes (zygote,
+  GPU, utility, renderer) that write a profile directory under $HOME. Kept offline and local
+  so it is deterministic.
+expected_detections: []
+notes: >
+  No-false-kills baseline (roadmap.md section 2): empty expected_detections, so any alert is a
+  false positive, reported as unexpected. The largest browser false-positive surface
+  (multi-process + many connections).
+
+  Lab: debian12 (kernel 6.1.0-17-amd64), 2026-12-01, agent ee3ce051, rules 98bfb41. SKIPPED: no
+  chromium/chromium-browser/google-chrome on the stock debian12 image, so the scenario did not
+  run in the lab (installing chromium pulls a large dependency tree and was left out to avoid
+  thrashing the shared host). Not yet measured against the agent; the SKIP precondition path is
+  verified. Run it on an image that ships a chromium/chrome binary to catch the browser's
+  multi-process / many-connection false positives.

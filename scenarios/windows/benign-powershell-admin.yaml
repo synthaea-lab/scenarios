@@ -1,0 +1,17 @@
+name: benign-powershell-admin
+platform: windows
+script: benign-powershell-admin.ps1
+simulates: >
+  An ordinary read-only administrative PowerShell session: Import-Module of a built-in module,
+  then Get-Service, Get-Process, Get-CimInstance (Win32_OperatingSystem), the current
+  WindowsIdentity and a couple of Get-ItemProperty registry reads. No EncodedCommand, no
+  -Command string, no download, no change to the host.
+expected_detections: []
+notes: >
+  No-false-kills baseline (roadmap.md section 2): empty expected_detections, so any alert is a
+  false positive, reported as unexpected. First Windows entry in the benign corpus (batch 2).
+
+  Lab: win11 (Windows 11, build 26200) under libvirt, agent ee3ce051, rules 98bfb41,
+  2026-12-01, three runs: PASS, 0 alert lines in every run. Ordinary read-only administrative
+  PowerShell is the clean baseline the corpus asserts it to be -- no alert from the Get-* /
+  Import-Module / registry-read session.
