@@ -1,0 +1,20 @@
+name: benign-dnf-install
+platform: linux
+script: benign-dnf-install.sh
+simulates: >
+  An ordinary package install and removal: dnf installs `tree` (rpm unpacks files and runs
+  scriptlets), the scenario runs the new binary once, then removes the package.
+expected_detections: []
+notes: >
+  No-false-kills baseline (roadmap.md section 2): empty expected_detections, so any alert is a
+  false positive, reported as unexpected. The dnf counterpart of benign-apt-install, for RHEL-family
+  hosts. Needs root, dnf, rpm and a reachable repository; SKIPs (exit 2) when `tree` is already
+  installed or cannot be installed.
+
+  Lab: Rocky Linux 9.7 (kernel 5.14, SELinux Enforcing), agent built from main ec477333 plus
+  agent#443, 2026-12-01, full rig run: UNEXPECTED. Fired: T1070.006 x2 (mandb, which the package's
+  trigger runs, sets the times of /var/cache/man/index.db explicitly; the inode_setattr hook is
+  attached on 5.14 since agent#443), T1543.002 x2 (`systemd unit new on this host started`, for the
+  transient run-r<id>.service units that dnf's scriptlets start through systemd-run) and
+  T1053.003/T1098.004/T1543.002 x2 (the combined persistence alert on the shell that starts
+  them). All false positives on an ordinary package install, run and removal.
