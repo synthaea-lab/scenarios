@@ -1,0 +1,31 @@
+name: benign-pip-install
+platform: linux
+script: benign-pip-install.sh
+simulates: >
+  An ordinary Python package install: python3 -m venv builds a virtual environment under $HOME,
+  then pip connects to the package index over HTTPS, downloads a tiny pure-Python wheel (six)
+  and writes it into the environment; the scenario then uninstalls it.
+expected_detections: []
+notes: >
+  No-false-kills baseline (roadmap.md section 2): empty expected_detections, so any alert is a
+  false positive, reported as unexpected.
+
+  Lab: debian12 (kernel 6.1.0-17-amd64), 2026-12-01, agent ee3ce051 (correlator §3 demotion,
+  agent#449), rules 98bfb41. UNEXPECTED (false positives), deterministic across two clean runs,
+  4 alert lines:
+    - T1105/T1059/T1071  "pid=<pip>: spawn + network connection + file write — complete dropper chain"
+    - T1105              "pid=<pip>: network connection + file write in the same window — suspected staging"
+    - RESPONSE-ESCALATE x2  "escalated <pid>:python at High severity across 1 source(s): ..."
+  Cause hypothesis: the correlator's dropper-chain and staging rules (agent
+  crates/correlator/src/rules.rs: staging ~L118, full chain ~L146) treat pip as a dropper --
+  one spawned process (pip) connects out to download the wheel over HTTPS and writes files into
+  the venv in the same window. The fused High severity then writes RESPONSE-ESCALATE
+  (crates/pipeline/src/sink/mod.rs ~L171); in enforce mode that escalation would act, which is
+  exactly the no-false-kills concern. The HTTPS download by itself is benign here (see
+  benign-curl-download, clean); it is the download co-occurring with the install's writes and
+  spawns that trips the chain.
+  Lab caveat: python3-venv is not on the stock debian12 image, so the scenario SKIPs there via
+  the ensurepip precondition; it was apt-installed to exercise the workload. A one-time
+  INVENTORY-PACKAGE x507 seen only in the first post-install agent (the package-inventory sensor
+  noticing that apt install, which pulled node/npm deps) is a measurement artifact, not a pip FP;
+  it did not recur once the packages aged (the 4 alerts above are the steady state).

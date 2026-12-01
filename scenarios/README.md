@@ -128,6 +128,11 @@ after itself.
 | `benign-apt-install.sh` | A tiny package (GNU `hello`) installed, run once and purged | None (benign) | root, `apt-get`, `dpkg` |
 | `benign-build.sh` | A hello-world C program cloned from a local git repo and built and run with `make`/`cc` | None (benign) | `git`, `make`, `cc` |
 | `benign-systemd-timer.sh` | A long-installed distribution oneshot (`apt-daily.service`, else `systemd-tmpfiles-clean.service`) started as its timer would | None (benign) | root, `systemctl` |
+| `benign-pip-install.sh` | A pure-Python wheel (`six`) installed into a `venv` under `$HOME` with `pip`, then uninstalled | None (benign) | `python3` (and `python3-venv`), network |
+| `benign-npm-install.sh` | A dependency-free package (`isarray`) installed into a throwaway project with `npm` | None (benign) | `npm`, network |
+| `benign-git-build.sh` | A multi-file C program cloned from a local git repo and built and run with `make`/`cc` | None (benign) | `git`, `make`, `cc` |
+| `benign-curl-download.sh` | A benign static file fetched over HTTPS to a throwaway path (never executed) with `curl`/`wget` | None (benign) | `curl` or `wget`, network |
+| `benign-browser-headless.sh` | A `chromium`/`chrome` binary rendering a local `file://` page with `--headless --dump-dom` | None (benign) | `chromium`/`chromium-browser`/`google-chrome` |
 
 ## Windows
 
