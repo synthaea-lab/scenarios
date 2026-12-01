@@ -1,0 +1,19 @@
+name: benign-git-build
+platform: linux
+script: benign-git-build.sh
+simulates: >
+  An ordinary multi-file developer build: a multi-file C project is cloned from a local git
+  repository and built with make, so cc is invoked once per translation unit, several object
+  files are written and linked into one executable that is then run once.
+expected_detections: []
+notes: >
+  No-false-kills baseline (roadmap.md section 2): empty expected_detections, so any alert is a
+  false positive, reported as unexpected. Larger exec and file-write volume than benign-build's
+  single-file hello-world.
+
+  Lab: debian12 (kernel 6.1.0-17-amd64), 2026-12-01, agent ee3ce051 (correlator §3 demotion,
+  agent#449), rules 98bfb41. Two runs, PASS both times, 0 alert lines -- cloning a local repo and
+  building/running a multi-file C program with make/cc raises nothing. A clean benign workload:
+  the compiler writing and the shell running several new executables, all off a package-manager-
+  and network-free local build, does not trip the correlator. (Contrast benign-pip-install and
+  benign-npm-install, where the same build shape plus an HTTPS download does.)
