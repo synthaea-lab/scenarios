@@ -7,9 +7,16 @@ simulates: >
 expected_detections: []
 notes: >
   No-false-kills baseline (roadmap.md section 2): empty expected_detections, so any alert is a
-  false positive, reported as unexpected. Lab: debian12 (kernel 6.1.0-17, agent 1d853889),
-  2026-11-30, two runs, UNEXPECTED both times (deterministic). Fired: T1059.004 x36 -- the argv
-  base64-decode rule matches the ~36 `base64 -d` child processes apt spawns while refreshing the
-  indices; and T1059/T1071 x4 -- the spawn_connect / rule_respawn_connect correlator on apt's
-  `http` acquire method connecting to the mirror (roadmap.md section 3). Both are false positives
-  on an ordinary `apt-get update`.
+  false positive, reported as unexpected.
+
+  Lab: debian12 (kernel 6.1.0-17), 2026-12-01, patched agent (correlator §3 demotion, db52a56):
+  PASS, 0 alert lines -- an ordinary `apt-get update` now raises nothing. The two historical
+  false positives are both gone: T1059.004 (the argv base64-decode rule on apt's ~36 `base64 -d`
+  children) was gated on package-manager lineage (agent#446/#447), and T1059/T1071 (the
+  spawn_connect / respawn_connect correlator on apt's `http` acquire method connecting to the
+  mirror) was demoted to belief evidence only (roadmap.md section 3, agent `docs/correlation.md`).
+
+  Before the §3 demotion, on the same machine and agent base (4141159, which already carried the
+  base64 gate), this scenario fired T1059/T1071 x4 -- two "spawn + network connection" lines on
+  apt's `http` method pids and two "3 spawns + network connection — automatic respawn" lines on
+  (ppid, comm=http) -- the exact false positive §3 removes.

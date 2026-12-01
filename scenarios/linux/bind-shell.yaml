@@ -10,11 +10,13 @@ expected_detections:
     rule: check_listen_port_drift   # crates/rules fn name, traceability if the rule moves/renames
     min_count: 1
     tolerance: 0
-  - technique: "T1059/T1071"
-    rule: rule_spawn_connect   # crates/correlator/src/rules.rs, from the client `nc`
-    min_count: 1                # (spawned, then connects to 4445), not the listener
-    tolerance: 0
 notes: >
+  Roadmap §3 (agent `docs/correlation.md`): the bare spawn+connect co-occurrence
+  (`T1059/T1071`, correlator `rule_spawn_connect`, from the client `nc` that spawns and
+  connects to 4445) was demoted to belief evidence only and no longer surfaces an alert, so
+  its expectation was removed here. The backdoor's detection is the new listening port
+  itself (`T1571`), which is untouched and remains the assertion.
+
   The alert comes from the netlink sock_diag poll (every 10s), not from the eBPF
   listen event, so the script holds the listener 12s before connecting. Start the
   agent before the script: a listener already present in the startup snapshot is
@@ -28,8 +30,9 @@ notes: >
 
   Live-tested 2026-09-25 on the Alpine lab VM (kernel 6.18.50-0-virt, busybox nc,
   release agent with embedded probes): exactly one T1571 ("comm=nc new
-  listener on 127.0.0.1:4445"), one T1059/T1071 for the client nc, all three socket events
-  captured, zero ring-buffer drops. A T1562 line also appears when the harness
+  listener on 127.0.0.1:4445"), all three socket events captured, zero ring-buffer
+  drops. (At the time the client nc also raised one T1059/T1071, now demoted — see
+  the head of these notes.) A T1562 line also appears when the harness
   stops the agent with SIGTERM; that comes from the teardown, not the scenario.
 
   #676 (this PR) added the protocol word to that alert text ("new tcp listener",

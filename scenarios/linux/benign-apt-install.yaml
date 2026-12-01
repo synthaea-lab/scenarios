@@ -7,10 +7,16 @@ simulates: >
 expected_detections: []
 notes: >
   No-false-kills baseline (roadmap.md section 2): empty expected_detections, so any alert is a
-  false positive, reported as unexpected. Lab: debian12 (kernel 6.1.0-17, agent 1d853889),
-  2026-11-30, two runs, UNEXPECTED both times. Fired: T1059.004 x36 (apt's `base64 -d`
-  children), T1059/T1071 x4-5 (spawn_connect on apt's `http` method; the count jitters as the
-  correlator re-fires, as in beacon.yaml), T1070.002 x2 (apt-get deleting its own
-  /var/log/apt/eipp.log.xz -- the log-clear rule), and T1003.008 x2 (dpkg-preconfigure reading
-  /etc/shadow during package configuration -- the credential-read rule). All false positives on
-  an ordinary package install, run and purge.
+  false positive, reported as unexpected.
+
+  Lab: debian12 (kernel 6.1.0-17), 2026-12-01, patched agent (correlator §3 demotion, db52a56):
+  PASS, 0 alert lines -- an ordinary package install, run and purge now raises nothing. The whole
+  historical false-positive set has been calibrated or demoted away: T1059.004 (apt's `base64 -d`
+  children), T1070.002 (apt-get deleting its own /var/log/apt/eipp.log.xz) and T1003.008
+  (dpkg-preconfigure reading /etc/shadow) were gated on package-manager lineage (agent#446/#447),
+  and T1059/T1071 (the spawn_connect / respawn_connect correlator on apt's `http` acquire method)
+  was demoted to belief evidence only (roadmap.md section 3, agent `docs/correlation.md`).
+
+  Before the §3 demotion, on the same machine and agent base (4141159, which already carried the
+  #446/#447 gates), this scenario fired only T1059/T1071 x4 -- the exact false positive §3
+  removes -- and nothing else.
