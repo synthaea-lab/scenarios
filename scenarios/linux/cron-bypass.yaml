@@ -1,0 +1,33 @@
+name: cron-bypass
+platform: linux
+script: cron-bypass.sh
+simulates: >
+  Five ways to schedule a cron job (T1053.003, Scheduled Task/Job: Cron) other than a direct
+  write under /etc/cron.d/ (cron-d-write): a file renamed into /etc/cron.d/, a line appended
+  to /etc/crontab, a file under /etc/cron.daily/, a user crontab installed with `crontab -`,
+  and a write by a relative path after `cd /etc/cron.d`. Every file and line holds one
+  comment, declares no job, and is removed or restored on exit.
+expected_detections:
+  - technique: "T1053.003"
+    rule: check_persistence_write + check_persistence_rename
+      # crates/rules/src/stateless/persistence.rs. Six alerts, one per write or rename:
+      #   mv into /etc/cron.d/              1 (rename rule)
+      #   /etc/crontab append and restore   2 (bash's append, cp's restore)
+      #   /etc/cron.daily/ file             1
+      #   crontab -u nobody -               1 (the spool's tmp file; its rename onto
+      #                                        crontabs/nobody stays in the location, not
+      #                                        reported twice)
+      #   relative write after cd           1 (the open's path resolved against the cwd)
+    min_count: 6
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-01 on Debian 12 (6.1.0-17, VirtualBox), rules = workspace rules, eBPF
+  sensor, scenario run as root. Agent main 4141159e: no T1053.003 at all, although every
+  step's file event reaches the agent. Agent main 2b128809 (agent#443 resolves a relative
+  open path from the directory fd): T1053.003 x1, the relative write only, in each of two
+  runs. With agent#450 (0f7178cc, the cron paths and the rename rule): T1053.003 x6 exactly
+  in each of five runs. The relative step keeps its shell in /etc/cron.d for a second: the
+  agent reads /proc/<pid>/cwd when it normalizes the event, and a shell that leaves at once
+  can be resolved against its next directory (cron-relative-cd, a gap). The rename step
+  needs /etc and /etc/cron.d on one filesystem: across filesystems `mv` copies, which is
+  cron-d-write's case.
