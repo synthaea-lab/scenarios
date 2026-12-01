@@ -15,7 +15,7 @@
 # unlink, which this rule does not watch.
 #
 # Not covered here: /etc/crontab, /etc/cron.daily/ and its siblings, a user crontab installed
-# with `crontab`, and a file renamed into /etc/cron.d/.
+# with `crontab`, a file renamed into /etc/cron.d/ and a relative write: cron-bypass.sh.
 #
 # Usage:
 #   1) terminal A: sudo target/release/agent run
