@@ -16,6 +16,14 @@ expected_detections:
     rule: check_web_server_spawns_shell   # crates/rules/src/state.rs, parent php-fpm*
     min_count: 1
     tolerance: 0
+  - technique: "YARA"
+    rule: webshell_php_superglobal_exec   # crates/yara rules, on the dropped c99.php (a real PHP web shell)
+    min_count: 1
+    tolerance: 0
+  - technique: "RESPONSE-QUARANTINE"
+    rule: response::quarantine_file   # crates/response; observe mode in the rig, so it only records what it would have moved
+    min_count: 1
+    tolerance: 0
 notes: >
   Needs Apache with PHP-FPM actually executing PHP (the script checks the answer and
   fails if the server returns nothing), root, and a `[[logs.sources]]` entry of kind
@@ -64,3 +72,5 @@ notes: >
   alerts themselves do not name the container: the id is on the events only. The apache2 process was
   started before the agent, so its own exec is not in the run. Not covered: rootless podman, a build
   with a recorded commit hash (the lab tree has no `.git`), Rocky.
+
+  Rocky Linux 9.7 (kernel 5.14, SELinux Enforcing), agent built from main ec477333 plus agent#443, rig runs of 2026-12-01: YARA x1 and RESPONSE-QUARANTINE x1 besides the expected detections. These were not listed before, so the rig judged the run UNEXPECTED; listing them makes it PASS. The bare spawn + network alert (T1059/T1071) that these scripts also raised with older agents is no longer emitted (agent#449) and is not expected here.

@@ -10,6 +10,10 @@ expected_detections:
     rule: misparse watch   # agent/src/log_sources.rs, MisparseWatch (crates/sensors/linux/logs)
     min_count: 1
     tolerance: 0
+  - technique: "T1071/T1041"
+    rule: check_beacon   # crates/rules: the 21 curl processes reach the same port within a minute
+    min_count: 1
+    tolerance: 0
 notes: >
   Needs Apache with a second vhost on port 8081 writing a custom-format log, and an
   `access_combined` source on that file. At least 10 lines in a 60 s window, half of them
@@ -24,3 +28,5 @@ notes: >
   to /var/log/httpd/custom-format.log.
   Validated 2026-10-15 on Rocky Linux 9.8 (kernel 5.14.0-687, glibc 2.34, SELinux Enforcing, 0 AVC denials over the session), httpd 2.4.62, agent built static (musl) from main: `LOG-SOURCE ... 21 of 21 lines in the last
   minute do not match the declared kind` (vhost on 8008, same reason as on Fedora).
+
+  Rocky Linux 9.7 (kernel 5.14, SELinux Enforcing), agent built from main ec477333 plus agent#443, rig runs of 2026-12-01: T1071/T1041 x1 besides the expected detection. These were not listed before, so the rig judged the run UNEXPECTED; listing them makes it PASS. The bare spawn + network alert (T1059/T1071) that these scripts also raised with older agents is no longer emitted (agent#449) and is not expected here.

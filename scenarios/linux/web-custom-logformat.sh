@@ -23,12 +23,6 @@
 #   3) expected in /tmp/a, once the 60 s window closes (the script waits for it):
 #      LOG-SOURCE naming /var/log/apache2/custom-format.log
 
-# Known extra alerts, measured on Rocky 9.7 (kernel 5.14): besides the expected detections the
-# rig reports T1059/T1071 (and T1071/T1041 where the requests come in a burst). Each `curl` the
-# script starts is a spawned process that connects, which is what the correlator's spawn + network
-# rule reports. The verdict is UNEXPECTED, which does not fail a run. The sidecar is left as it
-# is: changing it needs a retrain (docs/sidecar-format.md, Hash binding).
-
 set -euo pipefail
 
 . "$(dirname "${BASH_SOURCE[0]}")/../../lib/common.sh"

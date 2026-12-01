@@ -517,7 +517,7 @@ the services.
 ### `mysql-failed-login.sh`
 
 [Script](../scenarios/linux/mysql-failed-login.sh) · [sidecar](../scenarios/linux/mysql-failed-login.yaml) ·
-`T1110 ×1`
+`T1110 ×1`, `T1071/T1041 ×1`
 
 Six failed logins to `127.0.0.1:3306` as a made-up user (`edr_lab_victim` by default). The agent
 turns each `Access denied` line of the MariaDB or MySQL error log (a `mysql_error` source) into a
@@ -525,14 +525,15 @@ failed authentication, and the brute-force rule (`on_auth`, five failures in 60 
 and source) fires once. The error log must be a file: Debian and Ubuntu MariaDB log to the journal
 by default, and MySQL 8 needs `log_error_verbosity = 3` to log the denials.
 
-On Rocky 9.7 the rig also reports `T1059/T1071` and `T1071/T1041`: each `mariadb` client the script
-starts connects to the server, which the spawn + network rule reports. The verdict is UNEXPECTED,
-which does not fail a run; the sidecar stays as it is (editing one needs a retrain).
+The six `mariadb` clients reach port 3306 within a minute, which `check_beacon` reports as a
+`T1071/T1041` beacon (`×1`); it is listed in the sidecar so the verdict is PASS. Agents before
+agent#449 also raised the bare `T1059/T1071` spawn + network alert for each client.
 
 ### `web-webshell.sh`
 
 [Script](../scenarios/linux/web-webshell.sh) · [sidecar](../scenarios/linux/web-webshell.yaml) ·
-`T1505.003 ×1`, `T1059 ×1` · nginx or Apache on port 80, `curl`; an `access_combined` source
+`T1505.003 ×1`, `T1059 ×1`, `T1059/T1036 ×1` · nginx or Apache on port 80, `curl`; an
+`access_combined` source
 
 Sends one request per access-log signature (SQL injection, path traversal, scanner user agent)
 plus an ordinary one, waits three seconds, spawns a shell from a fake web server (`/tmp/nginx`,
@@ -543,28 +544,27 @@ request comes after the shell: the access log line is written after the response
 requests are read first and do not pair. The fake parent raises `T1059` through
 `check_web_server_spawns_shell`.
 
-On Rocky 9.7 the rig also reports `T1059/T1071` (about ten, with the respawn-beacon form): each
-`curl` is a spawned process that connects. UNEXPECTED, which does not fail a run; the sidecar stays
-as it is (editing one needs a retrain).
+Besides those, the sidecar lists `T1059/T1036 ×1`, which the script causes on the way: the
+stand-in server runs from `/tmp`. Agents before agent#449 also raised the bare `T1059/T1071`
+spawn + network alert for each `curl`.
 
 ### `web-webshell-php.sh`
 
 [Script](../scenarios/linux/web-webshell-php.sh) · [sidecar](../scenarios/linux/web-webshell-php.yaml) ·
-`T1505.003 ×1`, `T1059 ×1` · root, Apache with PHP-FPM on port 80, `curl`; an `access_combined`
-source
+`T1505.003 ×1`, `T1059 ×1`, `YARA ×1`, `RESPONSE-QUARANTINE ×1` · root, Apache with PHP-FPM on
+port 80, `curl`; an `access_combined` source
 
 The real version of the previous scenario: it drops a one-line PHP web shell under
 `$WEB_ROOT/uploads/` (default `/var/www/html`) and requests it with `cmd=id`, so a real `php-fpm`
 worker spawns the shell. It exits 1 if the server does not execute PHP.
 
-On Rocky 9.7 the rig also reports `T1059/T1071` (the `curl` requests), a YARA match on the dropped
-file and a `RESPONSE-QUARANTINE` (observe mode): the last two are expected, the file is a real web
-shell. UNEXPECTED, which does not fail a run.
+The sidecar also lists a `YARA` match on the dropped file and a `RESPONSE-QUARANTINE` (observe
+mode, so it only records what it would have moved): the file is a real web shell.
 
 ### `web-custom-logformat.sh`
 
 [Script](../scenarios/linux/web-custom-logformat.sh) · [sidecar](../scenarios/linux/web-custom-logformat.yaml) ·
-`LOG-SOURCE ×1` · an Apache vhost on port 8081 with a custom `LogFormat`, declared as
+`LOG-SOURCE ×1`, `T1071/T1041 ×1` · an Apache vhost on port 8081 with a custom `LogFormat`, declared as
 `access_combined`
 
 Sends 21 requests to a vhost whose log is not in combined format and waits 65 seconds. The agent
@@ -572,8 +572,9 @@ reports a source whose lines mostly fail to parse (at least 10 lines in 60 secon
 rejected) once, as `LOG-SOURCE`, instead of staying silently blind. The extra request after the
 wait makes sure a poll runs after the window closes.
 
-On Rocky 9.7 the rig also reports `T1059/T1071` (about forty) and a `T1071/T1041` beacon: the 21
-`curl` processes connect to the same port within a minute. UNEXPECTED, which does not fail a run.
+The 21 `curl` processes each connect to the same port within a minute, which `check_beacon`
+reports as a `T1071/T1041` beacon (`×1`, listed in the sidecar). Agents before agent#449 also
+raised `T1059/T1071` about forty times.
 
 ## Fleet
 
