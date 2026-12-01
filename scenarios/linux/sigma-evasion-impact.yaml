@@ -1,0 +1,63 @@
+name: sigma-evasion-impact
+platform: linux
+script: sigma-evasion-impact.sh
+simulates: >
+  Twelve defense evasion and impact command lines, one per Sigma rule of rules#11 batch 2
+  and rules#12: syslog removed (T1070.002), `chattr -i` (T1222.002), UFW disabled and
+  firewalld stopped (T1562.004, T1562.001), Kaspersky stopped (T1562.001), sleep targets
+  masked (T1653), /proc remounted with hidepid (T1564), miner arguments (T1496), an
+  offensive tool started (T1588.002), a user added to the root group (T1098),
+  `bpftrace --unsafe` (T1059.004) and `auditctl -D` (T1562.001). Each runs as a stand-in, a
+  copy of /bin/true named after the tool, so nothing on the host changes.
+expected_detections:
+  - technique: "T1070.002"
+    rule: sigma syslog_cleared
+    min_count: 1
+    tolerance: 0
+  - technique: "T1222.002"
+    rule: sigma chattr_immutable_removed
+    min_count: 1
+    tolerance: 0
+  - technique: "T1562.004"
+    rule: sigma ufw_disabled
+    min_count: 1
+    tolerance: 0
+  - technique: "T1562.001/T1562.004"
+    rule: sigma security_tools_disabled   # systemctl stop firewalld
+    min_count: 1
+    tolerance: 0
+  - technique: "T1562.001"
+    rule: sigma kaspersky_stopped + audit_rules_deleted
+    min_count: 2
+    tolerance: 0
+  - technique: "T1653"
+    rule: sigma sleep_targets_masked
+    min_count: 1
+    tolerance: 0
+  - technique: "T1564"
+    rule: sigma proc_mounted_hidepid
+    min_count: 1
+    tolerance: 0
+  - technique: "T1496"
+    rule: sigma crypto_miner_arguments
+    min_count: 1
+    tolerance: 0
+  - technique: "T1588.002"
+    rule: sigma offensive_tool_executed
+    min_count: 1
+    tolerance: 0
+  - technique: "T1098"
+    rule: sigma user_added_to_root_group
+    min_count: 1
+    tolerance: 0
+  - technique: "T1059.004"
+    rule: sigma bpftrace_unsafe
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-01 on Debian 12 (6.1.0-17-amd64, VirtualBox), agent main bf026d09
+  (with agent#459, the `re` modifier auditctl -D needs), rules 9621031, scenario run
+  unprivileged, twice: each run raised exactly the counts above, one alert with the title
+  of each of the twelve rules, and no other detection. The stand-ins test the rules, which
+  read the image name and the command line of the exec; whether a real tool's exec looks
+  the same was not tested, and running the real commands would change the host.

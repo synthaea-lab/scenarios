@@ -1,0 +1,77 @@
+name: sigma-exec-cred-c2
+platform: linux
+script: sigma-exec-cred-c2.sh
+simulates: >
+  Sixteen execution, credential access and C2 behaviours, one per Sigma rule of rules#11
+  batch 3: Python one-liners decoding base64, spawning a pty and calling os.system
+  (T1059.006), an encoded shebang (T1140), the download-to-/tmp one-liner (T1105), nohup
+  from /tmp (T1059.004), a shell under java (T1190), TruffleHog alone and under node
+  (T1552.001), a .htpasswd search (T1083), a shell history read (T1552.003), an exploit
+  repository cloned (T1588.005), an SSM agent re-registered (T1219), GobRAT's discovery grep
+  (T1082) and the two Triple Cross loaders (T1014). Harmless commands run for real; the
+  others run as stand-ins named after the tool.
+expected_detections:
+  - technique: "T1059.006"
+    rule: sigma python_pty_spawn + python_os_system_shell
+    min_count: 2
+    tolerance: 0
+  - technique: "T1059.006/T1027"
+    rule: sigma python_base64_one_liner
+    min_count: 1
+    tolerance: 0
+  - technique: "T1140/T1059.004"
+    rule: sigma base64_shebang_in_cli
+    min_count: 1
+    tolerance: 0
+  - technique: "T1105/T1059.004"
+    rule: sigma download_to_tmp_and_run
+    min_count: 1
+    tolerance: 0
+  - technique: "T1059.004"
+    rule: sigma nohup_from_tmp
+    min_count: 1
+    tolerance: 0
+  - technique: "T1190/T1059.004"
+    rule: sigma java_spawned_shell_or_downloader
+    min_count: 1
+    tolerance: 0
+  - technique: "T1552.001"
+    rule: sigma node_spawned_credential_scanner + trufflehog_scan   # one trufflehog exec
+    min_count: 2
+    tolerance: 0
+  - technique: "T1083/T1552.001"
+    rule: sigma suid_or_htpasswd_search
+    min_count: 1
+    tolerance: 0
+  - technique: "T1552.003"
+    rule: sigma shell_history_read
+    min_count: 1
+    tolerance: 0
+  - technique: "T1588.005"
+    rule: sigma exploit_repo_cloned
+    min_count: 1
+    tolerance: 0
+  - technique: "T1219"
+    rule: sigma ssm_agent_reregistered
+    min_count: 1
+    tolerance: 0
+  - technique: "T1082"
+    rule: sigma gobrat_payload_discovery
+    min_count: 1
+    tolerance: 0
+  - technique: "T1014"
+    rule: sigma triple_cross_tc_install + triple_cross_execve_hijack
+    min_count: 2
+    tolerance: 0
+  - technique: "T1036.005"
+    rule: crates/rules/src/stateless/defense_evasion.rs   # system-binary name outside its
+                                                         # location: the two `sudo` stand-ins
+    min_count: 2
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-01 on Debian 12 (6.1.0-17-amd64, VirtualBox), agent main bf026d09,
+  rules 9621031, scenario run unprivileged, twice: each run raised exactly the counts
+  above, one alert with the title of each of the sixteen rules, and no other detection.
+  T1036.005 is the agent's masquerading rule seeing a binary named `sudo` run from the
+  scenario's work directory; the other stand-in names are not on its list of system
+  binaries. TruffleHog runs once, under node, and raises both of its rules.
