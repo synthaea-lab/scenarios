@@ -7,8 +7,8 @@ simulates: >
   nothing; ransomware runs the same command with /all.
 expected_detections:
   - technique: "T1490"
-    rule: check_recovery_inhibit   # crates/rules/src/stateless/impact.rs, on the command line
-    min_count: 3
+    rule: check_recovery_inhibit and Sigma rule sigma/windows/shadow_copies_deletion.yml   # crates/rules/src/stateless/impact.rs and the rules repository; each matches every invocation
+    min_count: 6
     tolerance: 0
 notes: >
-  Lab: Windows 11 Enterprise (build 26200) under libvirt, agent `94ae6444`, 2026-11-28, three runs of three: one alert per invocation.
+  Lab: Windows 11 Enterprise (build 26200) under libvirt, agent `94ae6444`, 2026-11-28, three runs of three: one alert per invocation. Since the rules repository imported SigmaHQ's shadow-copy deletion rule (rules#10, 2026-12-01), each invocation also matches it: Windows 11 lab under VirtualBox, 2026-12-01, six T1490 alerts, three from each rule.
