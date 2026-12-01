@@ -18,10 +18,6 @@ expected_detections:
                                           # connects and writes under one pid
     min_count: 1
     tolerance: 0
-  - technique: "T1059/T1071"
-    rule: rule_spawn_connect   # crates/correlator/src/rules.rs — curl executes and connects
-    min_count: 1
-    tolerance: 0
   - technique: "T1059/T1036"
     rule: exec from a temporary directory   # crates/rules: the downloaded payload runs from /tmp
     min_count: 1
@@ -31,14 +27,21 @@ expected_detections:
     min_count: 1
     tolerance: 0
 notes: >
+  Roadmap §3 (agent `docs/correlation.md`): the bare spawn+connect co-occurrence
+  (`T1059/T1071`, correlator `rule_spawn_connect`) was demoted to belief evidence only and
+  no longer surfaces an alert, so its expectation was removed here. curl writes the payload
+  to disk, so the complete-chain alert (`T1105/T1059/T1071`, `rule_spawn_connect_filewrite`)
+  still fires and remains the correlator's assertion, alongside the two `T1105` and the
+  payload's exec from /tmp (`T1059/T1036`).
+
   Lab run 2026-11-28 on Debian 12 (6.1.0-17): the payload's execution from /tmp
   (T1059/T1036) and the scenario's own HTTP server (T1571, raised from the `listen(2)`
   call) are expected since then.
 
   Live-tested 2026-11-26 on Debian 12 (6.1.0-17), agent at `main` (`2ce1d45b`) plus
   agent#365 (no rule change), eBPF sensor, scenario run as an unprivileged user, five runs
-  (two with the rules checkout as content): exactly 2 T1105, 1 T1105/T1059/T1071 and 1
-  T1059/T1071 each time. The two T1105 are check_download_then_exec on the payload's exec
+  (two with the rules checkout as content): exactly 2 T1105 and 1 T1105/T1059/T1071 each
+  time. The two T1105 are check_download_then_exec on the payload's exec
   (`comm=syn-dl-payload executes .../syn-dl-payload, written 0.0s earlier by ... comm=curl`)
   and the correlator's rule_connect_filewrite on curl, which carries the same string; a
   sidecar counts by technique string, so both count. rule_connect_filewrite counts an
