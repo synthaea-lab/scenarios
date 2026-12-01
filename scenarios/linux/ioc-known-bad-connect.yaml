@@ -1,0 +1,19 @@
+name: ioc-known-bad-connect
+platform: linux
+script: ioc-known-bad-connect.sh
+simulates: >
+  An outbound TCP connection to an address on the IOC feed (rules/ioc/lab.txt,
+  203.0.113.10 — an RFC 5737 documentation address that never routes). The intel engine
+  matches the connect(2) destination against the feed.
+expected_detections:
+  - technique: "IOC"
+    rule: intel check_connect (feed lab, rules/ioc/lab.txt)   # the matched feed, for traceability
+    min_count: 1
+    tolerance: 0
+notes: >
+  The IOC path is reported, never acted on: the match is a Medium finding and never kills or
+  quarantines (crates/intel/src/matcher.rs). The address is non-routing, so the scenario sends a
+  SYN that reaches no real host; the sys_enter_connect tracepoint captures the destination at the
+  syscall, so the detection does not depend on the connection establishing. The feed that lists
+  the address ships in the rules repository (rules/ioc/lab.txt) and is staged into the agent's
+  content/ioc directory by the rig runner.
