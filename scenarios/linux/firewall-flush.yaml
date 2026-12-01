@@ -1,0 +1,17 @@
+name: firewall-flush
+platform: linux
+script: firewall-flush.sh
+simulates: >
+  `iptables -F` (T1562.004, Impair Defenses: Disable or Modify System Firewall), run under
+  `unshare --net` so that it empties the rules of a throwaway network namespace only.
+expected_detections:
+  - technique: "T1562.004"
+    rule: sigma firewall_flush   # rules/sigma/linux/firewall_flush.yml
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-01 on Debian 12 (6.1.0-17-amd64, Hyper-V guest, ort-compat), agent
+  545661bc, rules cd8dffd, run by the rig, with
+  iptables 1.8.9 installed in the guest beforehand: 1 T1562.004 alert. The debian12 box
+  ships without iptables, and the rig's need check does not look in /usr/sbin, so the
+  catalog row is opt-in.
