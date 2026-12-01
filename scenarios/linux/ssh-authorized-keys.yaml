@@ -1,0 +1,30 @@
+name: ssh-authorized-keys
+platform: linux
+script: ssh-authorized-keys.sh
+simulates: >
+  A line appended to the user's ~/.ssh/authorized_keys (T1098.004, Account
+  Manipulation: SSH Authorized Keys), where an intruder adds a public key to keep a way
+  back in that needs no password. The write is a shell redirection from a script, so no
+  process argument names the file. The appended line is a comment, so no key is added, and
+  cleanup truncates the file back to its former size.
+expected_detections:
+  - technique: "T1098.004"
+    rule: check_persistence_write   # crates/rules/src/stateless/persistence.rs —
+                                     # PERSISTENCE_PATH_PATTERNS substring match on
+                                     # .ssh/authorized_keys, gated on has_write_intent(flags)
+    min_count: 2
+    tolerance: 0
+notes: >
+  min_count is 2, as in persistence-write: the append is the first alert, and cleanup's
+  truncation is itself a write-intent open on the same path. The file must exist before the
+  script runs (the lab user's does), or the script stops on its precondition.
+
+  Live-tested 2026-12-01 on Debian 12 (6.1.0-17-amd64, Hyper-V guest, ort-compat), rules
+  98bfb41. Agent 4141159e with the .ssh/authorized_keys pattern added, run by the rig: 2
+  T1098.004 alerts (comm bash for the append, truncate for the cleanup), both naming
+  /home/vagrant/.ssh/authorized_keys. Same day and guest, agent 4141159e without the
+  pattern: the sensor reported both opens and the scenario raised no alert at all.
+
+  Covers a write through a path that names .ssh/ only. Not covered: a key file replaced by a
+  rename, a write through a path relative to ~/.ssh, and a file AuthorizedKeysFile names
+  elsewhere.

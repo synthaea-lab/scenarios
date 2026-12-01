@@ -58,6 +58,7 @@ Unless noted, a scenario runs as an ordinary user against an agent started with
 | `persistence-write.sh` | A marked comment line appended to `~/.bashrc`, removed on exit | `T1546.004` | |
 | `profile-d-write.sh` | A never-sourced `*.marker` file written under `/etc/profile.d/`, removed on exit | `T1546.004` | root |
 | `cron-d-write.sh` | A `*.marker` file holding one comment line written under `/etc/cron.d/`, removed on exit | `T1053.003` | root |
+| `ssh-authorized-keys.sh` | A comment line (no key) appended to the user's `~/.ssh/authorized_keys`, truncated away on exit | `T1098.004` | an existing `~/.ssh/authorized_keys` |
 | `log-clear.sh` | A throwaway file under `/var/log/` deleted | `T1070.002` | root |
 | `journald-vacuum.sh` | `journalctl --vacuum-time=1s` run against a throwaway journal directory | `T1070.002` | `journalctl` (systemd) |
 | `kernel-module-load.sh` | The distribution's `dummy` module copied under `/tmp` and loaded from there with `insmod` (no interface created), then unloaded | `T1547.006` | root, `insmod` (kmod), a `dummy` module not loaded |
