@@ -397,15 +397,17 @@ loses the path and raises nothing.
 ### `timestomp-linux.sh`
 
 [Script](../scenarios/linux/timestomp-linux.sh) · [sidecar](../scenarios/linux/timestomp-linux.yaml) ·
-`T1070.006 ×3` · needs `python3`, the BPF LSM active and kernel 6.3 or later
+`T1070.006 ×3` · needs `python3`, the BPF LSM active and kernel 5.14 or later
 
 Sets file times explicitly three ways (`touch -d`, Python `os.utime`, `touch -m -d`), then makes
 three changes that must stay silent: a write (the kernel sets the mtime), a plain `touch`
 (`UTIME_NOW`) and a `chmod`. The agent's BPF-LSM `inode_setattr` hook
 ([lsm](https://github.com/synthaea-lab/agent/blob/main/docs/sensors/linux/lsm.md)) reports explicit
 time sets, and `evaluate_file_set_time` turns them into alerts. `tolerance: 0` makes the three
-silent operations part of the assertion. The hook needs the `inode_setattr` signature introduced
-in kernel 6.3, which is why the rig skips older kernels.
+silent operations part of the assertion. The hook has the `(idmap, dentry, attr)` signature from kernel 6.3 and
+`(dentry, attr)` before; an agent that has agent#443 attaches the program that matches the kernel's BTF, and
+the scenario was run with it on kernel 5.14 (Rocky 9.7) and 6.1 (Debian 12), three alerts each. An agent
+without it disables the hook below 6.3 and the scenario raises nothing. The rig skips kernels below 5.14.
 
 ### `signal.sh`
 
