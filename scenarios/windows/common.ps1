@@ -141,9 +141,14 @@ function Get-FarFutureDate {
     <#
     .SYNOPSIS
         A date 70 years out, in the current culture's short date format, which
-        is what `schtasks /SD` parses (lab, fr-FR, 2026-09-25: dd/MM/yyyy).
+        is what `schtasks /SD` parses (lab, fr-FR, 2026-09-25: dd/MM/yyyy). Day and
+        month are padded to two digits and the year to four: schtasks refuses the
+        en-US pattern's own M/d/yyyy for a single-digit day or month ("12/1/2096",
+        lab, 2026-12-01).
     #>
-    (Get-Date).AddYears(70).ToString((Get-Culture).DateTimeFormat.ShortDatePattern)
+    $pattern = (Get-Culture).DateTimeFormat.ShortDatePattern `
+        -replace 'd+', 'dd' -replace 'M+', 'MM' -replace 'y+', 'yyyy'
+    (Get-Date).AddYears(70).ToString($pattern)
 }
 
 # -- Agent harness: the -AgentExe self-checking runs -----------------------------
