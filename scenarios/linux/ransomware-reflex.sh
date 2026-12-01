@@ -50,21 +50,34 @@ esac
 [ -d "$CANARY_DIR" ] || die_precondition "$CANARY_DIR is not a directory"
 require_command python3
 
-# The canaries are the files the agent planted: each starts with the decoy header.
-mapfile -t CANARIES < <(grep -l -m1 '^# SYNTHAEA DECOY' "$CANARY_DIR"/* 2>/dev/null)
+# The canaries are the files the agent planted: each starts with the decoy header. Stop at the
+# first one: every open of a canary is a T1083 (one per file and per process), and the sidecar
+# allows 3 (T1083 x1, +2). The agent plants four, so checking all of them here and reading all of
+# them in the encryptor gave 8 (Rocky 9.7). The join needs only one touch within 60 s; the check
+# and the encryptor open this one canary each: 2 alerts.
+CANARIES=()
+for candidate in "$CANARY_DIR"/*; do
+  [ -f "$candidate" ] || continue
+  if grep -q -m1 '^# SYNTHAEA DECOY' "$candidate" 2>/dev/null; then CANARIES=("$candidate"); break; fi
+done
 if [ "${#CANARIES[@]}" -eq 0 ]; then
   die_precondition "no canary in $CANARY_DIR: start the agent with [deception] canary_dirs first"
 fi
-echo "canaries found: ${#CANARIES[@]}"
+echo "canary found: ${CANARIES[0]}"
 
-cleanup() { rm -f "$CANARY_DIR"/doc_*.docx "$CANARY_DIR"/doc_*.docx.locked "${ENCRYPTOR_PY:-}"; }
+# `find -delete`, not `rm -f doc_*`: the glob is 300 arguments, a command line of about 10 KB that
+# the probe truncates, which the agent reports as T1027.010 (argv-padding.sh's technique).
+cleanup() {
+  find "$CANARY_DIR" -maxdepth 1 \( -name 'doc_*.docx' -o -name 'doc_*.docx.locked' \) -delete
+  rm -f "${ENCRYPTOR_PY:-}"
+}
 add_cleanup cleanup
 cleanup
 create_throwaway_files "$CANARY_DIR" "$COUNT" 'doc_%d.docx'
 echo "created $COUNT throwaway files in $CANARY_DIR"
 
-# The encryptor: ONE process (the join is per pid), reads every canary by absolute path
-# first (as one enumerating the directory does), then renames file after file.
+# The encryptor: ONE process (the join is per pid), reads a canary by absolute path first
+# (as one enumerating the directory does), then renames file after file.
 ENCRYPTOR_PY="$(mktemp "${TMPDIR:-/tmp}/synthaea-reflex-encryptor-XXXXXX.py")"
 cat > "$ENCRYPTOR_PY" <<'PY'
 import os, sys, time

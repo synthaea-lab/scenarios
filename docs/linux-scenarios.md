@@ -462,7 +462,7 @@ kills a process that both raised the rename burst and touched a planted canary f
 ([deception](https://github.com/synthaea-lab/agent/blob/main/docs/detection/deception.md)) within
 60 seconds. The scenario finds the canaries the agent planted in `CANARY_DIR` (files starting with
 `# SYNTHAEA DECOY`), creates 300 throwaway `doc_<n>.docx` files beside them, then starts one Python
-"encryptor" that reads every canary and renames the files one by one, 0.04 seconds apart.
+"encryptor" that reads one canary and renames the files one by one, 0.04 seconds apart.
 
 It checks its own side: with `EXPECT=enforce` (agent started with `--enable-kill`) the encryptor
 must exit 137 (`SIGKILL`) with at most `MAX_ENCRYPTED` (60) files renamed; with `EXPECT=observe`
@@ -472,6 +472,11 @@ sensor and drain latency at 25 renames per second.
 `CANARY_DIR` must not be under `/tmp`, `/var/tmp` or `/dev/shm`, where the sensor does not report
 read-only opens: the canary read would never be seen. The script stops with exit 2 when it is,
 or when no canary is present. The encryptor is a single process because the join is per process.
+
+The script opens one canary in its precondition check and the encryptor opens the same one: each
+open of a canary by a process is a `T1083`, and the sidecar allows three (`×1(+2)`). The agent
+plants four canaries, so reading all of them in both places raised eight on Rocky 9.7 and the rig
+judged the run FAIL on the count.
 
 ### `response.sh`
 
@@ -518,6 +523,10 @@ failed authentication, and the brute-force rule (`on_auth`, five failures in 60 
 and source) fires once. The error log must be a file: Debian and Ubuntu MariaDB log to the journal
 by default, and MySQL 8 needs `log_error_verbosity = 3` to log the denials.
 
+On Rocky 9.7 the rig also reports `T1059/T1071` and `T1071/T1041`: each `mariadb` client the script
+starts connects to the server, which the spawn + network rule reports. The verdict is UNEXPECTED,
+which does not fail a run; the sidecar stays as it is (editing one needs a retrain).
+
 ### `web-webshell.sh`
 
 [Script](../scenarios/linux/web-webshell.sh) · [sidecar](../scenarios/linux/web-webshell.yaml) ·
@@ -532,6 +541,10 @@ request comes after the shell: the access log line is written after the response
 requests are read first and do not pair. The fake parent raises `T1059` through
 `check_web_server_spawns_shell`.
 
+On Rocky 9.7 the rig also reports `T1059/T1071` (about ten, with the respawn-beacon form): each
+`curl` is a spawned process that connects. UNEXPECTED, which does not fail a run; the sidecar stays
+as it is (editing one needs a retrain).
+
 ### `web-webshell-php.sh`
 
 [Script](../scenarios/linux/web-webshell-php.sh) · [sidecar](../scenarios/linux/web-webshell-php.yaml) ·
@@ -541,6 +554,10 @@ source
 The real version of the previous scenario: it drops a one-line PHP web shell under
 `$WEB_ROOT/uploads/` (default `/var/www/html`) and requests it with `cmd=id`, so a real `php-fpm`
 worker spawns the shell. It exits 1 if the server does not execute PHP.
+
+On Rocky 9.7 the rig also reports `T1059/T1071` (the `curl` requests), a YARA match on the dropped
+file and a `RESPONSE-QUARANTINE` (observe mode): the last two are expected, the file is a real web
+shell. UNEXPECTED, which does not fail a run.
 
 ### `web-custom-logformat.sh`
 
@@ -552,6 +569,9 @@ Sends 21 requests to a vhost whose log is not in combined format and waits 65 se
 reports a source whose lines mostly fail to parse (at least 10 lines in 60 seconds, at least half
 rejected) once, as `LOG-SOURCE`, instead of staying silently blind. The extra request after the
 wait makes sure a poll runs after the window closes.
+
+On Rocky 9.7 the rig also reports `T1059/T1071` (about forty) and a `T1071/T1041` beacon: the 21
+`curl` processes connect to the same port within a minute. UNEXPECTED, which does not fail a run.
 
 ## Fleet
 
