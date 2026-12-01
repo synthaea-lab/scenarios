@@ -1,0 +1,19 @@
+name: touch-timestomp-service
+platform: linux
+script: touch-timestomp-service.sh
+simulates: >
+  `touch -r` copying a reference file's timestamps onto a file named *.service (T1070.006,
+  Indicator Removal: Timestomp). Both files are empty throwaway ones.
+expected_detections:
+  - technique: "T1070.006"
+    rule: sigma touch_timestomp_service   # rules/sigma/linux/touch_timestomp_service.yml, plus
+                                          # evaluate_file_set_time (crates/rules/src/stateless/
+                                          # indicator_removal.rs) on the new file times
+    min_count: 2
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-01 on Debian 12 (6.1.0-17-amd64, Hyper-V guest, ort-compat), agent
+  545661bc, rules cd8dffd, run by the rig: 2
+  T1070.006 alerts, the Sigma rule on the command line and evaluate_file_set_time on the
+  new times of the .service file. The second needs `bpf` in the active LSM list (the rig
+  skips the scenario without it); other kernels were not run.

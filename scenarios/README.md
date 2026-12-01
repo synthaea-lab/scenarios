@@ -63,6 +63,11 @@ Unless noted, a scenario runs as an ordinary user against an agent started with
 | `ssh-authorized-keys.sh` | A comment line (no key) appended to the user's `~/.ssh/authorized_keys`, truncated away on exit | `T1098.004` | an existing `~/.ssh/authorized_keys` |
 | `log-clear.sh` | A throwaway file under `/var/log/` deleted | `T1070.002` | root |
 | `journald-vacuum.sh` | `journalctl --vacuum-time=1s` run against a throwaway journal directory | `T1070.002` | `journalctl` (systemd) |
+| `history-file-delete.sh` | `rm` of a throwaway `.bash_history` in a work directory | `T1070.003` (Sigma) | |
+| `touch-timestomp-service.sh` | `touch -r` onto a throwaway `*.service` file in a work directory | `T1070.006` (two alerts: Sigma, the new file times) | `bpf` in the active LSM list |
+| `firewall-flush.sh` | `iptables -F` inside a throwaway network namespace; the host's rules are untouched | `T1562.004` (Sigma) | opt-in: root, `iptables` (not on every box), `unshare` |
+| `shell-pipe-to-shell.sh` | A harmless `bash -c` one-liner piped into `sh` | `T1059.004` (Sigma) | |
+| `gtfobins-shells.sh` | The shell escape of apt, awk, capsh, env, find, flock, gcc, nice, rsync, ssh and vim, each shell doing nothing | `T1059.004` ×12, `T1059.004/T1548` ×2 (Sigma) | `capsh`, `dash`, `gcc`, `rsync`, `ssh`, `vim` |
 | `kernel-module-load.sh` | The distribution's `dummy` module copied under `/tmp` and loaded from there with `insmod` (no interface created), then unloaded | `T1547.006` | root, `insmod` (kmod), a `dummy` module not loaded |
 | `ptrace-inject.sh` | A Python process attaches to a `sleep` it did not start, writes one word of its memory back unchanged, detaches | `T1055.008` | root, `python3` |
 | `process-vm-write-inject.sh` | A Python process reads 8 bytes of a `sleep` it did not start and writes them back with `process_vm_writev(2)`, no ptrace attach | `T1055` | root, `python3` |
