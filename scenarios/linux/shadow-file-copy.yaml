@@ -1,0 +1,22 @@
+name: shadow-file-copy
+platform: linux
+script: shadow-file-copy.sh
+simulates: >
+  `cp /etc/shadow` (T1003.008, OS Credential Dumping: /etc/passwd and /etc/shadow), run with
+  --attributes-only so that the copy takes the mode and owner of the password database and
+  none of its data.
+expected_detections:
+  - technique: "T1003.008"
+    rule: sigma shadow_file_copy, and CredentialReads::check   # rules/sigma/linux/shadow_file_copy.yml
+                                                               # (the exec of cp); crates/rules/src/credfiles.rs
+                                                               # (the open of /etc/shadow by cp)
+    min_count: 2
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-02 on Debian 12 (6.1.0-17-amd64, Hyper-V guest, ort-compat), agent
+  e3d0ef10, rules 9848654, run by the rig: 2 T1003.008 alerts, `Shadow password database
+  copied with cp` (Sigma) and `opened /etc/shadow for reading from outside the
+  authentication stack` (the agent's credential-read rule). A first run as the unprivileged
+  guest user came back FAIL: cp --attributes-only still opens the file, so it exited 1
+  without root, and the scenario now requires root. One run per version of the script.
+  Other distributions were not run.
