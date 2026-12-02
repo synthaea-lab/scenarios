@@ -1,0 +1,46 @@
+name: sigma-lolbins
+platform: windows
+script: sigma-lolbins.ps1
+simulates: >
+  Six Windows Sigma rules on the command lines they describe, each aimed at nothing that
+  answers: nltest /domain_trusts on a host in no domain (T1482), certutil -urlcache from a
+  closed local port (T1105), mshta of an HTA URL on that port, stopped after 3 s (T1218.005),
+  regsvr32 /s of a DLL on a share that does not exist (T1218.010), rundll32
+  shell32.dll,ShellExec_RunDLL hostname.exe (T1218.011), and wevtutil cl of an event log the
+  script creates and removes (T1070.001). Nothing is fetched, registered or lost.
+expected_detections:
+  - technique: "T1482"
+    rule: sigma nltest_domain_trust_discovery
+    min_count: 1
+    tolerance: 0
+  - technique: "T1105"
+    rule: sigma certutil_download
+    min_count: 1
+    tolerance: 0
+  - technique: "T1218.005"
+    rule: sigma mshta_remote_payload
+    min_count: 1
+    tolerance: 0
+  - technique: "T1218.010"
+    rule: sigma regsvr32_remote_share
+    min_count: 1
+    tolerance: 0
+  - technique: "T1218.011"
+    rule: sigma lolbas_rundll32
+    min_count: 1
+    tolerance: 0
+  - technique: "T1070.001"
+    rule: >
+      sigma eventlog_cleared, check_log_clear_exec (crates/rules/src/stateless/indicator_removal.rs,
+      the wevtutil command line) and evaluate_log_cleared twice (System event 104: once for
+      wevtutil cl, once for Remove-EventLog, which clears the log before deleting it)
+    min_count: 4
+    tolerance: 0
+notes: >
+  Lab: Windows 11 under VirtualBox, agent eade0842, rules 9524427, 2026-12-02: four runs of four,
+  each with exactly these nine alerts. Microsoft Defender
+  (real-time protection on) let certutil -urlcache start. The T1070.001 alerts from System event
+  104 carry no process (ppid 0, empty comm: an Event Log record names a user, not a process), so
+  their RESPONSE-ESCALATE follow-up reads `escalated 0:`; audit only, not judged. Not covered:
+  wmic_remote_process_inline_password, since wmic.exe is no longer installed on Windows 11 24H2
+  and later.
