@@ -12,14 +12,11 @@ expected_detections:
     min_count: 1
     tolerance: 0
 notes: >
-  KNOWN GAP (agent#443 thread): the open probe sends the relative path and its directory fd,
-  and userspace resolves it from /proc/<pid>/cwd when it normalizes the event. A shell that
-  has left the directory by then is resolved against its new directory, so the event carries
-  a wrong absolute path and the /etc/cron.d/ pattern never matches. Live-tested 2026-12-01 on
-  Debian 12 (6.1.0-17, VirtualBox), agent 2b128809 with #450's rules (0f7178cc), eBPF sensor,
-  run as root, ten runs: T1053.003 in 6, none in 4. In those four the open was recorded as
-  /synthaea-scenario-<pid>-cd.marker: the shell's `cd /` came before the agent read its cwd.
-  It is a race, so the scenario may pass on a quiet host. The same write by a shell that stays in
-  /etc/cron.d (cron-bypass.sh, step 5) raises T1053.003. FAILs in about 4 runs of 10 (the finding);
-  kept out of the gated default set (set=gap). Starts passing once the path is resolved
-  against the directory the kernel used, in the probe.
+  Gap CLOSED in agent#464 (wire v31): the open probe reads the working directory at the open,
+  from current->fs->pwd, for a relative AT_FDCWD path, so the path no longer depends on when
+  userspace reads /proc/<pid>/cwd. Re-tested 2026-12-02 on Debian 12 (6.1.0-17, VirtualBox)
+  against agent main eade0842, rules 95244270, eBPF sensor, run as root: T1053.003 in 10 of 10
+  runs, each recording /etc/cron.d/synthaea-scenario-<pid>-cd.marker (6 of 10 on 2026-12-01,
+  agent 2b128809, before the fix), and PASS once more through the rig. agent#464 measured 10 of
+  10 on Rocky 9.7 (5.14). A name of 20 bytes or more, or a working directory deeper than six
+  levels, still falls back to /proc and keeps the race. Promoted from set=gap to set=default.

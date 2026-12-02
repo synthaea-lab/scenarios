@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Cron persistence scenario (T1053.003), a GAP: a file written under /etc/cron.d/ by a
-# relative path, by a shell that leaves the directory right after.
+# Cron persistence scenario (T1053.003): a file written under /etc/cron.d/ by a relative path,
+# by a shell that leaves the directory right after.
 #
-# The open probe reports the path the caller wrote (`job`) with its directory fd. The agent
-# makes it absolute from /proc/<pid>/cwd, read when it normalizes the event (agent#443). A
-# shell that has changed directory by then gets the wrong directory: on Debian 12 the write
-# under /etc/cron.d/ was recorded under the directory the shell went back to, and no
-# T1053.003 was raised (2026-12-01). cron-bypass.sh step 5 is the same write by a shell that
-# stays a moment, which is resolved.
+# The open probe reports the path the caller wrote (`job`) with its directory fd. Until
+# agent#464 the agent made it absolute from /proc/<pid>/cwd, read when it normalized the event
+# (agent#443): a shell that had changed directory by then got the wrong directory, and on
+# Debian 12 4 runs of 10 raised no T1053.003 (2026-12-01). The probe now reads the working
+# directory at the open, so the path is the one the kernel used. cron-bypass.sh step 5 is the
+# same write by a shell that stays a moment.
 #
 # Safety: the file holds a single comment line, so it declares no job. It is named
 # `*.marker`, which Debian's cron skips, and it is removed on exit.
@@ -15,7 +15,7 @@
 # Usage:
 #   1) terminal A: sudo target/release/agent run
 #   2) terminal B: sudo ./scenarios/linux/cron-relative-cd.sh
-#   3) expected in terminal A (once the gap is closed):
+#   3) expected in terminal A:
 #      T1053.003 — pid=... comm=bash: write to a known persistence path (/etc/cron.d/):
 #      /etc/cron.d/synthaea-scenario-<pid>-cd.marker
 
