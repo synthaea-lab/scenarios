@@ -3,11 +3,12 @@ platform: linux
 script: gtfobins-shells.sh
 simulates: >
   A shell obtained through an option of an ordinary program (T1059.004, Command and
-  Scripting Interpreter: Unix Shell), the GTFOBins escapes of apt, awk, capsh, env, find,
-  flock, gcc, nice, rsync, ssh and vim. Every shell that starts does nothing and exits.
+  Scripting Interpreter: Unix Shell), the GTFOBins escapes of apt (rpm on an RPM-family
+  host), awk, capsh, env, find, flock, gcc, nice, rsync, ssh and vim. Every shell that
+  starts does nothing and exits.
 expected_detections:
   - technique: "T1059.004"
-    rule: sigma, twelve rules   # rules/sigma/linux: apt_hook_shell, awk_shell_escape,
+    rule: sigma, twelve rules   # rules/sigma/linux: apt_hook_shell (rpm_eval_shell on RPM), awk_shell_escape,
                                  # capsh_shell, env_shell, find_exec_shell, flock_shell,
                                  # gcc_wrapper_shell, nice_shell, rsync_remote_shell_option,
                                  # rsync_spawned_shell, ssh_command_shell, vim_shell_escape
