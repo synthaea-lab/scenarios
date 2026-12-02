@@ -1,0 +1,32 @@
+name: sigma-audit-cred-archive
+platform: linux
+script: sigma-audit-cred-archive.sh
+simulates: >
+  Four command lines (T1562.001, T1003.008, T1560.001): audit collection switched off with
+  `auditctl -e 0`, the audit daemon masked with `systemctl mask --now auditd`,
+  `unshadow /etc/passwd /etc/shadow`, and a passworded 7z archive of an SSH key. Each runs
+  as a stand-in, a copy of /bin/true named after the tool, so nothing on the guest changes
+  and none of the named files is opened.
+expected_detections:
+  - technique: "T1562.001"
+    rule: sigma, two rules, and the agent's security-tool-stop rule
+                             # rules/sigma/linux: audit_collection_disabled, audit_service_masked_now;
+                             # the third alert is the built-in "stopped the security tool auditd"
+                             # on the systemctl command line
+    min_count: 3
+    tolerance: 0
+  - technique: "T1003.008"
+    rule: sigma unshadow_live_password_databases   # rules/sigma/linux/unshadow_live_password_databases.yml
+    min_count: 1
+    tolerance: 0
+  - technique: "T1560.001"
+    rule: sigma passworded_home_archive   # rules/sigma/linux/passworded_home_archive.yml
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-02 on Debian 12 (6.1.0-17-amd64, Hyper-V guest, ort-compat), agent
+  eb383cc7, rules 49a4dcc, run by the rig: 3 T1562.001 (`Linux audit collection explicitly
+  disabled with auditctl`, `Linux audit daemon masked and stopped immediately`, and the
+  agent's `stopped the security tool auditd (systemctl)`), 1 T1003.008 and 1 T1560.001. The
+  first run expected two T1562.001 and came back FAIL with the third. Other distributions
+  were not run.
