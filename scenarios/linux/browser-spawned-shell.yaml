@@ -1,0 +1,17 @@
+name: browser-spawned-shell
+platform: linux
+script: browser-spawned-shell.sh
+simulates: >
+  A shell started by a browser (T1189, Drive-by Compromise; T1059.004, Unix Shell). No
+  browser runs: the parent is a copy of the shell named firefox, in a work directory under
+  $HOME, and the child is `sh -c true`.
+expected_detections:
+  - technique: "T1189/T1059.004"
+    rule: sigma browser_spawned_shell   # rules/sigma/linux/browser_spawned_shell.yml
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-02 on Debian 12 (6.1.0-17-amd64, Hyper-V guest, ort-compat), agent
+  eb383cc7, rules 49a4dcc, run by the rig: 1 T1189/T1059.004 (`Browser spawned a shell`),
+  nothing else. One run. The parent image is the copy of the shell named firefox; a real
+  browser was not run. Other distributions were not run.

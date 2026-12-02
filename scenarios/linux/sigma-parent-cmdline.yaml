@@ -1,0 +1,32 @@
+name: sigma-parent-cmdline
+platform: linux
+script: sigma-parent-cmdline.sh
+simulates: >
+  Four behaviours told by the parent's command line, one per Sigma rule that reads
+  ParentCommandLine: whoami under a JVM whose command line says Tomcat (T1505.003), a shell
+  under a Python whose command line says Celery (T1059.004), the git -p help pager escape
+  (T1059) and whoami under the bash -i a reverse shell starts (T1059.004). The JVM and git
+  are stand-ins named after the tool; the rest runs for real.
+expected_detections:
+  - technique: "T1505.003"
+    rule: sigma webshell_child_recon
+    min_count: 1
+    tolerance: 0
+  - technique: "T1059.004"
+    rule: sigma celery_worker_shell
+    min_count: 1
+    tolerance: 0
+  - technique: "T1059.004/T1036"
+    rule: sigma interactive_bash_child
+    min_count: 1
+    tolerance: 0
+  - technique: "T1059"
+    rule: sigma git_pager_shell
+    min_count: 1
+    tolerance: 0
+notes: >
+  Needs an agent whose Linux sensor fills ExecEvent.parent_cmdline (schema 72); an older
+  agent refuses to load the four rules. Live-tested 2026-12-02 on Debian 12 (6.1,
+  VirtualBox), agent feat/sigma-parent-cmdline cd50c34f with every shipped Sigma rule loaded,
+  scenario run unprivileged, twice: each run raised exactly the counts above and no other
+  rule detection (besides the response layer's escalation of the two High rules).

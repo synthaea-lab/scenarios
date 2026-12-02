@@ -1,0 +1,26 @@
+name: base64-pipe-shell
+platform: linux
+script: base64-pipe-shell.sh
+simulates: >
+  `bash -c "echo <base64> | base64 -d | sh"` (T1059.004, Command and Scripting Interpreter:
+  Unix Shell; T1027, Obfuscated Files or Information). The encoded text is `echo synthaea
+  scenario marker`.
+expected_detections:
+  - technique: "T1059.004/T1027"
+    rule: sigma base64_pipe_shell   # rules/sigma/linux/base64_pipe_shell.yml
+    min_count: 1
+    tolerance: 0
+  - technique: "T1059.004"
+    rule: sigma shell_pipe_to_shell, and the agent's base64-decode rule twice
+                                    # rules/sigma/linux/shell_pipe_to_shell.yml, on the bash -c
+                                    # exec; the built-in "command line contains a base64 decode",
+                                    # on the bash -c exec and on the base64 -d exec
+    min_count: 3
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-02 on Debian 12 (6.1.0-17-amd64, Hyper-V guest, ort-compat), agent
+  eb383cc7, rules 49a4dcc, run by the rig: 1 T1059.004/T1027 (`Base64-encoded command
+  piped to a shell`) and 3 T1059.004: `Shell one-liner piped into a second shell`
+  (shell_pipe_to_shell) and two `command line contains a base64 decode` from the agent
+  (the bash -c and the base64 -d). The first run expected the T1059.004/T1027 alert only and
+  came back UNEXPECTED with the three. Other distributions were not run.
