@@ -397,15 +397,17 @@ loses the path and raises nothing.
 ### `timestomp-linux.sh`
 
 [Script](../scenarios/linux/timestomp-linux.sh) · [sidecar](../scenarios/linux/timestomp-linux.yaml) ·
-`T1070.006 ×3` · needs `python3`, the BPF LSM active and kernel 6.3 or later
+`T1070.006 ×3` · needs `python3`, the BPF LSM active and kernel 5.14 or later
 
 Sets file times explicitly three ways (`touch -d`, Python `os.utime`, `touch -m -d`), then makes
 three changes that must stay silent: a write (the kernel sets the mtime), a plain `touch`
 (`UTIME_NOW`) and a `chmod`. The agent's BPF-LSM `inode_setattr` hook
 ([lsm](https://github.com/synthaea-lab/agent/blob/main/docs/sensors/linux/lsm.md)) reports explicit
 time sets, and `evaluate_file_set_time` turns them into alerts. `tolerance: 0` makes the three
-silent operations part of the assertion. The hook needs the `inode_setattr` signature introduced
-in kernel 6.3, which is why the rig skips older kernels.
+silent operations part of the assertion. The hook has the `(idmap, dentry, attr)` signature from kernel 6.3 and
+`(dentry, attr)` before; an agent that has agent#443 attaches the program that matches the kernel's BTF, and
+the scenario was run with it on kernel 5.14 (Rocky 9.7) and 6.1 (Debian 12), three alerts each. An agent
+without it disables the hook below 6.3 and the scenario raises nothing. The rig skips kernels below 5.14.
 
 ### `signal.sh`
 
@@ -462,7 +464,7 @@ kills a process that both raised the rename burst and touched a planted canary f
 ([deception](https://github.com/synthaea-lab/agent/blob/main/docs/detection/deception.md)) within
 60 seconds. The scenario finds the canaries the agent planted in `CANARY_DIR` (files starting with
 `# SYNTHAEA DECOY`), creates 300 throwaway `doc_<n>.docx` files beside them, then starts one Python
-"encryptor" that reads every canary and renames the files one by one, 0.04 seconds apart.
+"encryptor" that reads one canary and renames the files one by one, 0.04 seconds apart.
 
 It checks its own side: with `EXPECT=enforce` (agent started with `--enable-kill`) the encryptor
 must exit 137 (`SIGKILL`) with at most `MAX_ENCRYPTED` (60) files renamed; with `EXPECT=observe`
@@ -472,6 +474,11 @@ sensor and drain latency at 25 renames per second.
 `CANARY_DIR` must not be under `/tmp`, `/var/tmp` or `/dev/shm`, where the sensor does not report
 read-only opens: the canary read would never be seen. The script stops with exit 2 when it is,
 or when no canary is present. The encryptor is a single process because the join is per process.
+
+The script opens one canary in its precondition check and the encryptor opens the same one: each
+open of a canary by a process is a `T1083`, and the sidecar allows three (`×1(+2)`). The agent
+plants four canaries, so reading all of them in both places raised eight on Rocky 9.7 and the rig
+judged the run FAIL on the count.
 
 ### `response.sh`
 
@@ -510,7 +517,7 @@ the services.
 ### `mysql-failed-login.sh`
 
 [Script](../scenarios/linux/mysql-failed-login.sh) · [sidecar](../scenarios/linux/mysql-failed-login.yaml) ·
-`T1110 ×1`
+`T1110 ×1`, `T1071/T1041 ×1`
 
 Six failed logins to `127.0.0.1:3306` as a made-up user (`edr_lab_victim` by default). The agent
 turns each `Access denied` line of the MariaDB or MySQL error log (a `mysql_error` source) into a
@@ -518,10 +525,15 @@ failed authentication, and the brute-force rule (`on_auth`, five failures in 60 
 and source) fires once. The error log must be a file: Debian and Ubuntu MariaDB log to the journal
 by default, and MySQL 8 needs `log_error_verbosity = 3` to log the denials.
 
+The six `mariadb` clients reach port 3306 within a minute, which `check_beacon` reports as a
+`T1071/T1041` beacon (`×1`); it is listed in the sidecar so the verdict is PASS. Agents before
+agent#449 also raised the bare `T1059/T1071` spawn + network alert for each client.
+
 ### `web-webshell.sh`
 
 [Script](../scenarios/linux/web-webshell.sh) · [sidecar](../scenarios/linux/web-webshell.yaml) ·
-`T1505.003 ×1`, `T1059 ×1` · nginx or Apache on port 80, `curl`; an `access_combined` source
+`T1505.003 ×1`, `T1059 ×1`, `T1059/T1036 ×1` · nginx or Apache on port 80, `curl`; an
+`access_combined` source
 
 Sends one request per access-log signature (SQL injection, path traversal, scanner user agent)
 plus an ordinary one, waits three seconds, spawns a shell from a fake web server (`/tmp/nginx`,
@@ -532,26 +544,37 @@ request comes after the shell: the access log line is written after the response
 requests are read first and do not pair. The fake parent raises `T1059` through
 `check_web_server_spawns_shell`.
 
+Besides those, the sidecar lists `T1059/T1036 ×1`, which the script causes on the way: the
+stand-in server runs from `/tmp`. Agents before agent#449 also raised the bare `T1059/T1071`
+spawn + network alert for each `curl`.
+
 ### `web-webshell-php.sh`
 
 [Script](../scenarios/linux/web-webshell-php.sh) · [sidecar](../scenarios/linux/web-webshell-php.yaml) ·
-`T1505.003 ×1`, `T1059 ×1` · root, Apache with PHP-FPM on port 80, `curl`; an `access_combined`
-source
+`T1505.003 ×1`, `T1059 ×1`, `YARA ×1`, `RESPONSE-QUARANTINE ×1` · root, Apache with PHP-FPM on
+port 80, `curl`; an `access_combined` source
 
 The real version of the previous scenario: it drops a one-line PHP web shell under
 `$WEB_ROOT/uploads/` (default `/var/www/html`) and requests it with `cmd=id`, so a real `php-fpm`
 worker spawns the shell. It exits 1 if the server does not execute PHP.
 
+The sidecar also lists a `YARA` match on the dropped file and a `RESPONSE-QUARANTINE` (observe
+mode, so it only records what it would have moved): the file is a real web shell.
+
 ### `web-custom-logformat.sh`
 
 [Script](../scenarios/linux/web-custom-logformat.sh) · [sidecar](../scenarios/linux/web-custom-logformat.yaml) ·
-`LOG-SOURCE ×1` · an Apache vhost on port 8081 with a custom `LogFormat`, declared as
+`LOG-SOURCE ×1`, `T1071/T1041 ×1` · an Apache vhost on port 8081 with a custom `LogFormat`, declared as
 `access_combined`
 
 Sends 21 requests to a vhost whose log is not in combined format and waits 65 seconds. The agent
 reports a source whose lines mostly fail to parse (at least 10 lines in 60 seconds, at least half
 rejected) once, as `LOG-SOURCE`, instead of staying silently blind. The extra request after the
 wait makes sure a poll runs after the window closes.
+
+The 21 `curl` processes each connect to the same port within a minute, which `check_beacon`
+reports as a `T1071/T1041` beacon (`×1`, listed in the sidecar). Agents before agent#449 also
+raised `T1059/T1071` about forty times.
 
 ## Fleet
 

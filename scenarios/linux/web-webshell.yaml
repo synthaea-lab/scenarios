@@ -20,6 +20,10 @@ expected_detections:
     rule: check_web_server_spawns_shell   # crates/rules/src/state.rs, the lineage rule
     min_count: 1
     tolerance: 0
+  - technique: "T1059/T1036"
+    rule: exec from a temporary directory   # crates/rules: the stand-in web server binary lives in /tmp
+    min_count: 1
+    tolerance: 0
 notes: >
   Needs a real nginx or Apache on 127.0.0.1:80, curl, and a `[[logs.sources]]` entry of
   kind `access_combined` for the server's default access log. The four `http_request`
@@ -55,3 +59,5 @@ notes: >
   lab record, "0s after a WebshellLike request (GET /uploads/c99.php param=cmd, status 404,
   client 127.0.0.1)" on Rocky 9.8 and Fedora 43, 3 runs of 3 each. web-webshell-php.sh remains
   the scenario where the request really causes the shell.
+
+  Rocky Linux 9.7 (kernel 5.14, SELinux Enforcing), agent built from main ec477333 plus agent#443, rig runs of 2026-12-01: T1059/T1036 x1 besides the expected detections. These were not listed before, so the rig judged the run UNEXPECTED; listing them makes it PASS. The bare spawn + network alert (T1059/T1071) that these scripts also raised with older agents is no longer emitted (agent#449) and is not expected here.

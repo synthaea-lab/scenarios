@@ -12,6 +12,10 @@ expected_detections:
                     # AUTH_FAILURE_WINDOW_NS, per (target user, source)
     min_count: 1
     tolerance: 0
+  - technique: "T1071/T1041"
+    rule: check_beacon   # crates/rules: six mariadb clients reach port 3306 within a minute
+    min_count: 1
+    tolerance: 0
 notes: >
   Needs a real server whose error log is a file (Ubuntu/Debian MariaDB logs to the
   journal by default) and a `[[logs.sources]]` entry for it. Validated on MariaDB
@@ -35,3 +39,5 @@ notes: >
   loaded after RHEL's own mysql-server.cnf (`/etc/my.cnf.d/zz-lab707.cnf`): six failed logins as
   `edr_lab_victim` raise T1110 `target=edr_lab_victim source=local: 5 failed authentications in 60s`, and
   with `skip_name_resolve` plus an account bound to 127.0.0.1, `target=edr_ip_victim source=127.0.0.1`.
+
+  Rocky Linux 9.7 (kernel 5.14, SELinux Enforcing), agent built from main ec477333 plus agent#443, rig runs of 2026-12-01: T1071/T1041 x1 besides the expected detection. These were not listed before, so the rig judged the run UNEXPECTED; listing them makes it PASS. The bare spawn + network alert (T1059/T1071) that these scripts also raised with older agents is no longer emitted (agent#449) and is not expected here.

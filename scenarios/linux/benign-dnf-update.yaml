@@ -1,0 +1,15 @@
+name: benign-dnf-update
+platform: linux
+script: benign-dnf-update.sh
+simulates: >
+  An ordinary package-metadata refresh: dnf makecache --refresh rewrites dnf's own cache and
+  touches nothing else.
+expected_detections: []
+notes: >
+  No-false-kills baseline (roadmap.md section 2): empty expected_detections, so any alert is a
+  false positive, reported as unexpected. The dnf counterpart of benign-apt-update, for RHEL-family
+  hosts. Needs root, dnf and a reachable mirror.
+
+  Lab: Rocky Linux 9.7 (kernel 5.14, SELinux Enforcing), agent built from main ec477333 plus
+  agent#443, 2026-12-01, full rig run: no alert besides the start-up RESPONSE-POLICY audit line
+  (a follow-up, not judged). PASS.
