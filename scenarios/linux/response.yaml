@@ -39,6 +39,10 @@ expected_detections:
     rule: check_socket_listen_drift   # the scenario's own `nc -l`, raised from the listen call
     min_count: 1
     tolerance: 0
+  - technique: "T1222.002"
+    rule: sigma chmod_sensitive_dirs   # chmod 0700 of the implant, a copy of the shell in /tmp
+    min_count: 1
+    tolerance: 0
 notes: >
   Roadmap §3 (agent `docs/correlation.md`): the bare spawn+connect co-occurrence
   (`T1059/T1071`, correlator `rule_spawn_connect`) was demoted to belief evidence only and
@@ -93,3 +97,10 @@ notes: >
   (the lab's own SSH connections, BAYES 91-97%): a service-shaped process crosses the gate and is
   killed (#652; NetworkManager was the victim on Fedora 44, sshd-session here). Do not drive an enforce run over an interactive SSH session; start the agent and
   the script detached and collect the files afterwards.
+
+  T1222.002 (sigma chmod_sensitive_dirs, rules#16, 2026-12-02): the script makes the implant
+  executable with `chmod 0700 /tmp/synthaea-implant-<pid>`, which the rule matches by design (its
+  command line holds /tmp/ and no filter applies). Exactly one alert in 3 runs of 3 on Rocky 9.7
+  (kernel 5.14, the full run and two replays), agent origin/main be36bffd, with the other listed detections unchanged. The path
+  is fixed under /tmp and the rule reads only the chmod command line, so no other Linux
+  distribution should differ; not run elsewhere.
