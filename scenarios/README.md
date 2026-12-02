@@ -44,8 +44,9 @@ Unless noted, a scenario runs as an ordinary user against an agent started with
 
 | Scenario | Simulates | Expected detection | Needs |
 | --- | --- | --- | --- |
-| `beacon.sh` | Periodic connections to the same local destination | `T1071/T1041`, `T1059/T1071` | `nc` |
-| `respawn-beacon.sh` | A beacon that respawns after each connection | `T1071/T1041`, `T1059/T1071` | `nc` |
+| `beacon.sh` | Periodic connections to the same local destination | `T1071/T1041`, `T1571` (its own listener) | `nc` |
+| `respawn-beacon.sh` | A beacon that respawns after each connection | `T1071/T1041`, `T1571` (its own listener) | `nc` |
+| `network-scan.sh` | A pure-bash `/dev/tcp` scanner in the scenario's own shell: 30 loopback addresses on one port, then 30 closed ports on the machine's own address | `T1046/T1210` (SCAN-SPREAD), `T1046` (SCAN-VERTICAL) | `ip`, an IPv4 default route |
 | `dropper-chain.sh` | One process downloads, writes and executes a payload | `T1105/T1059/T1071` | `nc`, `curl` |
 | `download-exec.sh` | `curl` downloads a script from a loopback server, then a second process runs it | `T1105`, `T1105/T1059/T1071`, `T1059/T1071` | `curl`, `python3`, `cmp` |
 | `bind-shell.sh` | A shell served on a loopback port through a listening `nc` | `T1571`, `T1059/T1071` | `nc` |
