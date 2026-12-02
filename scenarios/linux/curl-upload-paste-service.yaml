@@ -1,0 +1,18 @@
+name: curl-upload-paste-service
+platform: linux
+script: curl-upload-paste-service.sh
+simulates: >
+  `curl --data-binary @file` of a throwaway file to a paste service (T1567.003,
+  Exfiltration Over Web Service: Exfiltration to Text Storage Sites). The service name
+  resolves to 127.0.0.1 through `--resolve` and nothing listens on the port, so no byte
+  leaves the machine.
+expected_detections:
+  - technique: "T1567.003"
+    rule: sigma curl_upload_to_paste_service   # rules/sigma/linux/curl_upload_to_paste_service.yml
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-02 on Debian 12 (6.1.0-17-amd64, Hyper-V guest, ort-compat), agent
+  e3d0ef10, rules 9848654, run by the rig: 1 T1567.003 alert (`Linux curl uploads a file to a paste service`), and nothing else, no
+  egress-domain alert for pastebin.com. One run. The curl exits non-zero (nothing listens on the
+  loopback port) and the script ignores it. Other distributions were not run.

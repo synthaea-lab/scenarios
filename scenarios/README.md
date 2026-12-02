@@ -44,8 +44,9 @@ Unless noted, a scenario runs as an ordinary user against an agent started with
 
 | Scenario | Simulates | Expected detection | Needs |
 | --- | --- | --- | --- |
-| `beacon.sh` | Periodic connections to the same local destination | `T1071/T1041`, `T1059/T1071` | `nc` |
-| `respawn-beacon.sh` | A beacon that respawns after each connection | `T1071/T1041`, `T1059/T1071` | `nc` |
+| `beacon.sh` | Periodic connections to the same local destination | `T1071/T1041`, `T1571` (its own listener) | `nc` |
+| `respawn-beacon.sh` | A beacon that respawns after each connection | `T1071/T1041`, `T1571` (its own listener) | `nc` |
+| `network-scan.sh` | A pure-bash `/dev/tcp` scanner in the scenario's own shell: 30 loopback addresses on one port, then 30 closed ports on the machine's own address | `T1046/T1210` (SCAN-SPREAD), `T1046` (SCAN-VERTICAL) | `ip`, an IPv4 default route |
 | `dropper-chain.sh` | One process downloads, writes and executes a payload | `T1105/T1059/T1071` | `nc`, `curl` |
 | `download-exec.sh` | `curl` downloads a script from a loopback server, then a second process runs it | `T1105`, `T1105/T1059/T1071`, `T1059/T1071` | `curl`, `python3`, `cmp` |
 | `bind-shell.sh` | A shell served on a loopback port through a listening `nc` | `T1571`, `T1059/T1071` | `nc` |
@@ -71,6 +72,8 @@ Unless noted, a scenario runs as an ordinary user against an agent started with
 | `shadow-file-copy.sh` | `cp --attributes-only /etc/shadow` into a work directory: the copy takes the mode and owner and none of the data | `T1003.008` (Sigma, and the credential-read rule on the open) | root |
 | `setcap-shell-uid.sh` | `setcap cap_setuid+ep` on a copy of `/bin/true` named `bash`, in a work directory | `T1548` (Sigma) | opt-in: root, `setcap` (libcap2-bin, not on every box) |
 | `sudo-vim-shell-escape.sh` | `sudo vim` with a shell escape that runs `true` | `T1548.003`, with `T1059.004` and `T1059.004/T1548` from the GTFOBins rules (Sigma) | `sudo` without a password, `vim` |
+| `curl-upload-cloud-storage.sh` | `curl --upload-file` of a throwaway file to a storage service name that resolves to loopback; nothing leaves the machine | `T1567.002` (Sigma) | `curl` |
+| `curl-upload-paste-service.sh` | `curl --data-binary @file` to a paste service name that resolves to loopback; nothing leaves the machine | `T1567.003` (Sigma) | `curl` |
 | `sigma-evasion-impact.sh` | Twelve defense evasion and impact command lines (syslog removed, `chattr -i`, UFW, firewalld and Kaspersky stopped, sleep targets masked, hidepid, miner arguments, an offensive tool, `usermod -aG root`, `bpftrace --unsafe`, `auditctl -D`), each run by a copy of `/bin/true` named after the tool | `T1562.001` ×2, ten other techniques ×1 (Sigma) | |
 | `sigma-exec-cred-c2.sh` | Sixteen execution, credential access and C2 behaviours (Python one-liners, encoded shebang, download to /tmp, nohup, shell under java, TruffleHog under node, .htpasswd search, history read, exploit clone, SSM re-registration, GobRAT grep, Triple Cross), harmless ones for real and the others as stand-ins | `T1059.006`, `T1552.001`, `T1014`, `T1036.005` ×2 each, ten other techniques ×1 (Sigma, and the agent's masquerading rule) | `python3`, `curl`, `git` |
 | `kernel-module-load.sh` | The distribution's `dummy` module copied under `/tmp` and loaded from there with `insmod` (no interface created), then unloaded | `T1547.006` | root, `insmod` (kmod), a `dummy` module not loaded |
