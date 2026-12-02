@@ -1,0 +1,18 @@
+name: setcap-shell-uid
+platform: linux
+script: setcap-shell-uid.sh
+simulates: >
+  `setcap cap_setuid+ep` on a program named bash (T1548, Abuse Elevation Control Mechanism).
+  The program is a copy of /bin/true in a work directory of the scenario: it holds the
+  capability and does nothing.
+expected_detections:
+  - technique: "T1548"
+    rule: sigma setcap_shell_uid   # rules/sigma/linux/setcap_shell_uid.yml
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-02 on Debian 12 (6.1.0-17-amd64, Hyper-V guest, ort-compat), agent
+  e3d0ef10, rules 9848654, run by the rig, with libcap2-bin installed in the guest
+  beforehand: 1 T1548 alert, and nothing else. The debian12 box ships without setcap, and
+  the rig's need check does not look in /usr/sbin, so the catalog row is opt-in. Other
+  distributions were not run.

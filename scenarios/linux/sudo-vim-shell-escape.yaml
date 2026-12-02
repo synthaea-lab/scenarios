@@ -1,0 +1,26 @@
+name: sudo-vim-shell-escape
+platform: linux
+script: sudo-vim-shell-escape.sh
+simulates: >
+  `sudo vim -c ':!/bin/sh -c true'` (T1548.003, Sudo and Sudo Caching): Vim run through sudo
+  with an ex command that starts a shell. The shell runs `true` and exits.
+expected_detections:
+  - technique: "T1548.003"
+    rule: sigma sudo_vim_shell_escape   # rules/sigma/linux/sudo_vim_shell_escape.yml
+    min_count: 1
+    tolerance: 0
+  - technique: "T1059.004"
+    rule: sigma vim_shell_escape   # rules/sigma/linux/vim_shell_escape.yml, on the Vim exec
+    min_count: 1
+    tolerance: 0
+  - technique: "T1059.004/T1548"
+    rule: sigma lolbin_shell_breakout   # on the sudo exec and on the Vim exec
+    min_count: 2
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-02 on Debian 12 (6.1.0-17-amd64, Hyper-V guest, ort-compat), agent
+  e3d0ef10, rules 9848654, run by the rig, vim installed in the guest beforehand: 1
+  T1548.003, 1 T1059.004 (Shell spawned from vim's command line) and 2 T1059.004/T1548
+  (GTFOBins - system binary used to spawn a shell), the last two one on sudo and one on
+  vim. The first run expected the T1548.003 alert only and came back UNEXPECTED with the
+  other three. Other distributions were not run.
