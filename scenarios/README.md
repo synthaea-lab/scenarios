@@ -180,8 +180,9 @@ sidecars yet; each script's header states what must fire.
 | `remote-thread-inject.ps1` | `CreateRemoteThread` into a marked `ping.exe` at `kernel32!Sleep(0)`; nothing is written into the target | `T1055` | Administrator, 64-bit PowerShell |
 | `ads-hide.ps1` | `cmd /c type payload.txt > invoice.txt:evil` on a decoy file, plus a `:Zone.Identifier` that must stay quiet | `T1564.004` | Administrator |
 | `self-spawn-masquerade.ps1` | A copy of `hostname.exe` named `msedge.exe` in `%TEMP%`, started three times: a browser's name at the wrong place must not inherit the browser exclusion | `T1059` (self-spawn), `T1059/T1036` ×3 (Sigma) | |
+| `sigma-lolbins.ps1` | `nltest /domain_trusts`, `certutil -urlcache`, `mshta`, `regsvr32 /s \\host\share`, `rundll32 shell32.dll,ShellExec_RunDLL` aimed at nothing that answers, and `wevtutil cl` of a log of its own | `T1482`, `T1105`, `T1218.005`, `T1218.010`, `T1218.011` (Sigma), `T1070.001` ×4 | Administrator |
 
-The last five are EDR-evasion scenarios: each runs the real mechanism through a benign, marked,
+The five from `amsi-bypass` to `ppid-spoof` are EDR-evasion scenarios: each runs the real mechanism through a benign, marked,
 reversible stand-in. Four assert a detection that fires (lab-validated on `win11`, build
 10.0.26200, agent `d5f6a518`, 2026-11-30: AMSI `T1562.001`, the encoded command line through
 an in-process ETW blind, the `-version 2` downgrade, and the Defender exclusion all detected);
