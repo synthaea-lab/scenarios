@@ -1,0 +1,23 @@
+name: ads-hide
+platform: windows
+script: ads-hide.ps1
+simulates: >
+  Data hidden in an NTFS alternate data stream (T1564.004): in a work directory, a decoy
+  invoice.txt and a payload line, then `cmd /c type payload.txt > invoice.txt:evil`, the
+  textbook procedure. A mark-of-the-web written into invoice.txt:Zone.Identifier by
+  PowerShell, as browsers do on every download, must stay quiet. Nothing is executed and the
+  directory is removed.
+expected_detections:
+  - technique: "T1564.004"
+    rule: check_alternate_data_stream_write   # crates/rules/src/stateless/defense_evasion.rs; the evil
+                                              # write, none for Zone.Identifier
+    min_count: 1
+    tolerance: 0
+notes: >
+  Lab: Windows 11 under VirtualBox, agent e3d0ef10 with agent#470, rules 9848654, 2026-12-02:
+  15 runs of 15 with exactly one T1564.004 (`cmd.exe: wrote to alternate data stream "evil" of
+  invoice.txt`) and none for Zone.Identifier. Before agent#470 the same write raised two alerts
+  (Kernel-File EID 30 doubled EID 12), and with the duplicate gone it raised none in 4 runs of
+  23 (the cmd.exe had exited before its record was handled, so its user read Unknown). A first
+  version also wrote a `:WofCompressedData` stream as an administrator, to test the rule's
+  LocalSystem gate; Windows 11 refuses that open, so a payload cannot borrow the name there.
