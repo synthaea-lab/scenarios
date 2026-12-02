@@ -26,6 +26,10 @@ expected_detections:
     rule: check_socket_listen_drift   # crates/rules (drift_state.rs): the scenario's own listener
     min_count: 1
     tolerance: 0
+  - technique: "T1222.002"
+    rule: sigma chmod_sensitive_dirs   # chmod +x of the downloaded payload under /tmp
+    min_count: 1
+    tolerance: 0
 notes: >
   Roadmap §3 (agent `docs/correlation.md`): the bare spawn+connect co-occurrence
   (`T1059/T1071`, correlator `rule_spawn_connect`) was demoted to belief evidence only and
@@ -56,3 +60,10 @@ notes: >
   a mismatch means something is actively wrong. The listener wait reads /proc/net/tcp with
   builtins: a connecting probe raised BAYES and observe-mode RESPONSE-KILL in an earlier
   draft. No work directory left.
+
+  T1222.002 (sigma chmod_sensitive_dirs, rules#16, 2026-12-02): the script makes the downloaded
+  payload executable with `chmod +x /tmp/synthaea-dl-drop-XXXXXX/syn-dl-payload`, which the rule
+  matches by design (its command line holds /tmp/ and no filter applies). Exactly one alert in
+  3 runs of 3 on Rocky 9.7 (kernel 5.14, the full run and two replays), agent origin/main be36bffd. The path is fixed under
+  /tmp and the rule reads only the chmod command line, so no other Linux distribution should
+  differ; not run elsewhere.
