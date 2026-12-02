@@ -178,6 +178,7 @@ sidecars yet; each script's header states what must fire.
 | `ppid-spoof.ps1` | A benign child created with a spoofed parent (`PROC_THREAD_ATTRIBUTE_PARENT_PROCESS`) | `T1134.004` (**gap**: not raised yet, agent#32) | Administrator |
 | `remote-thread-inject.ps1` | `CreateRemoteThread` into a marked `ping.exe` at `kernel32!Sleep(0)`; nothing is written into the target | `T1055` | Administrator, 64-bit PowerShell |
 | `ads-hide.ps1` | `cmd /c type payload.txt > invoice.txt:evil` on a decoy file, plus a `:Zone.Identifier` that must stay quiet | `T1564.004` | Administrator |
+| `self-spawn-masquerade.ps1` | A copy of `hostname.exe` named `msedge.exe` in `%TEMP%`, started three times: a browser's name at the wrong place must not inherit the browser exclusion | `T1059` (self-spawn), `T1059/T1036` ×3 (Sigma) | |
 
 The last five are EDR-evasion scenarios: each runs the real mechanism through a benign, marked,
 reversible stand-in. Four assert a detection that fires (lab-validated on `win11`, build
