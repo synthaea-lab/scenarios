@@ -161,8 +161,8 @@ after itself.
 
 ## Windows
 
-The Windows scenarios run on a stock Windows PowerShell 5.1, under any locale. They have no
-sidecars yet; each script's header states what must fire.
+The Windows scenarios run on a stock Windows PowerShell 5.1, under any locale. Each has a
+sidecar except `windows-container`, and each script's header states what must fire.
 
 | Scenario | Simulates | Expected detection | Needs |
 | --- | --- | --- | --- |
@@ -170,7 +170,7 @@ sidecars yet; each script's header states what must fire.
 | `scheduled-task-persistence.ps1` | `schtasks.exe /Create` of a demo task that never runs, then deleted | `T1053.005` | Administrator |
 | `service-install-persistence.ps1` | `sc.exe create` of a demo service that never starts, then deleted | `T1543.003` | Administrator |
 | `create-account-persistence.ps1` | `net user /add` of a local account outside any privileged group, then deleted | `T1136.001` | Administrator |
-| `bits-job.ps1` | `bitsadmin /transfer` of a `whoami.exe` copy from a local listener, then run | `T1197` | Self-checking with `-AgentExe`, which needs Administrator |
+| `bits-job.ps1` | `bitsadmin /transfer` of a `whoami.exe` copy from a local listener, then run | `T1197`, `T1059/T1036` (Sigma: the payload starts from `%TEMP%`) | Self-checking by hand with `-AgentExe`, which needs Administrator |
 | `windows-container.ps1` | Processes in a process-isolated container and on the host | No alert: container attribution on the container's processes only | Administrator; the Containers feature and Docker in Windows-containers mode (Windows Server 2025, or Windows 11 22H2 or later Pro or Enterprise); self-checking with `-AgentExe` |
 | `amsi-bypass.ps1` | A `powershell.exe -Command` that names AMSI internals so AMSI scans them; the scanner is not disabled | `T1562.001` | AMSI ETW provider captured |
 | `etw-patch.ps1` | This PowerShell silences its own managed ETW provider (process-local), then runs an encoded command | `T1059.001`, `T1059.001/T1027` | |
@@ -181,6 +181,7 @@ sidecars yet; each script's header states what must fire.
 | `ads-hide.ps1` | `cmd /c type payload.txt > invoice.txt:evil` on a decoy file, plus a `:Zone.Identifier` that must stay quiet | `T1564.004` | Administrator |
 | `self-spawn-masquerade.ps1` | A copy of `hostname.exe` named `msedge.exe` in `%TEMP%`, started three times: a browser's name at the wrong place must not inherit the browser exclusion | `T1059` (self-spawn), `T1059/T1036` ×3 (Sigma) | |
 | `sigma-lolbins.ps1` | `nltest /domain_trusts`, `certutil -urlcache`, `mshta`, `regsvr32 /s \\host\share`, `rundll32 shell32.dll,ShellExec_RunDLL` aimed at nothing that answers, and `wevtutil cl` of a log of its own | `T1482`, `T1105`, `T1218.005`, `T1218.010`, `T1218.011` (Sigma), `T1070.001` ×4 | Administrator |
+| `sigma-upload-group-add.ps1` | `bitsadmin /transfer /upload` to a closed local port, stopped and cancelled, and `Add-LocalGroupMember -SID S-1-5-32-544` of an account that does not exist | `T1041`, `T1098` (Sigma) | Administrator |
 
 The five from `amsi-bypass` to `ppid-spoof` are EDR-evasion scenarios: each runs the real mechanism through a benign, marked,
 reversible stand-in. Four assert a detection that fires (lab-validated on `win11`, build

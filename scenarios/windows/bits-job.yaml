@@ -1,0 +1,22 @@
+name: bits-job
+platform: windows
+script: bits-job.ps1
+simulates: >
+  A BITS download then execution (T1197): bitsadmin /transfer fetches a copy of whoami.exe
+  from a listener of the script's own on localhost into %TEMP%, then runs it. BITS downloads
+  from its own service, so only the Bits-Client provider ties the file to bitsadmin.exe.
+expected_detections:
+  - technique: "T1197"
+    rule: download_state (crates/rules/src/download_state.rs), the exec of a file a BITS job wrote
+    min_count: 1
+    tolerance: 0
+  - technique: "T1059/T1036"
+    rule: Sigma rule sigma/windows/susp_appdata_exec.yml   # the downloaded payload starts from %TEMP%
+    min_count: 1
+    tolerance: 0
+notes: >
+  Lab: Windows 11 under VirtualBox, agent eade0842, rules 9524427, 2026-12-02: the first lab run
+  of this scenario, run by the rig without -AgentExe (the script's own agent harness is for a
+  run by hand). Each run raised T1197 (`payload284.exe executes ...\Temp\payload284.exe,
+  downloaded 0.1s earlier by BITS job "synthaea284" of pid=<p> comm=bitsadmin.exe`) and the
+  Sigma alert for an executable started from Temp, which the catalog's expectations had left out.
