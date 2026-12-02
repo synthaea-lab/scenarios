@@ -20,6 +20,11 @@ expected_detections:
       #   relative write after cd           1 (the open's path resolved against the cwd)
     min_count: 6
     tolerance: 0
+  - technique: "T1007"
+    rule: sigma crontab_enumeration   # rules#18: `crontab -u nobody -l`, the precondition
+                                      # check and the cleanup's check
+    min_count: 2
+    tolerance: 0
 notes: >
   Live-tested 2026-12-01 on Debian 12 (6.1.0-17, VirtualBox), rules = workspace rules, eBPF
   sensor, scenario run as root. Agent main 4141159e: no T1053.003 at all, although every
@@ -31,3 +36,6 @@ notes: >
   can be resolved against its next directory (cron-relative-cd, a gap). The rename step
   needs /etc and /etc/cron.d on one filesystem: across filesystems `mv` copies, which is
   cron-d-write's case.
+  The two `crontab -u nobody -l` checks (precondition, cleanup) raise the Sigma rule
+  crontab_enumeration (T1007, rules#18) since 2026-12-02: Debian 12, agent main eade0842, rules
+  95244270, run by the rig: T1053.003 x6 and T1007 x2, nothing else.
