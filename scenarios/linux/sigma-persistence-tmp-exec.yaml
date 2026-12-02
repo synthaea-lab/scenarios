@@ -1,0 +1,33 @@
+name: sigma-persistence-tmp-exec
+platform: linux
+script: sigma-persistence-tmp-exec.sh
+simulates: >
+  Four persistence command lines (crontab -e, an append to ~/.ssh/authorized_keys, an append
+  to ~/.bashrc, systemctl enable) and a binary run from each of five temporary or user-writable
+  directories (/tmp, /var/tmp, /dev/shm, a Downloads and a .cache directory). Nothing persists:
+  the editor changes nothing, the appends write nothing in a throwaway HOME, systemctl is a
+  stand-in, the binaries are copies of /bin/true.
+expected_detections:
+  - technique: "T1053.003/T1098.004/T1543.002"
+    rule: sigma persistence
+    min_count: 4
+    tolerance: 0
+  - technique: "T1059/T1036"
+    rule: sigma susp_tmp_exec
+    min_count: 5
+    tolerance: 0
+  - technique: "T1098.004"
+    rule: check_persistence_write   # crates/rules/src/stateless/persistence.rs: the open of
+                                    # ~/.ssh/authorized_keys for append, even though nothing is written
+    min_count: 1
+    tolerance: 0
+  - technique: "T1546.004"
+    rule: check_persistence_write   # same rule, the open of ~/.bashrc for append
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-02 on Debian 12 (6.1.0-17-amd64, Hyper-V guest, ort-compat), agent
+  eb383cc7, rules 9524427, run by the rig: four Sigma `persistence` alerts (crontab, the two
+  bash appends, systemctl), five Sigma `susp_tmp_exec` alerts (one per directory), and two
+  file-write alerts (T1098.004 on authorized_keys, T1546.004 on .bashrc) that the agent raises
+  on the open for append, with or without data written. One run per version of the script.
