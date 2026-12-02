@@ -1,0 +1,24 @@
+name: network-scan
+platform: linux
+script: network-scan.sh
+simulates: >
+  Network service discovery from a pure-bash scanner (/dev/tcp redirections, no nmap or nc):
+  a horizontal sweep of 30 loopback addresses on one port, then a vertical connect scan of
+  30 ports on the machine's own address, all from the scenario's own shell (T1046, with
+  T1210 for the spread shape).
+expected_detections:
+  - technique: "T1046/T1210"
+    rule: check_scan_spread      # crates/rules/src/network_state.rs (SCAN-SPREAD)
+    min_count: 1
+    tolerance: 0
+  - technique: "T1046"
+    rule: check_scan_vertical    # crates/rules/src/network_state.rs (SCAN-VERTICAL)
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-02 on Debian 12 (6.1.0-17-amd64, VirtualBox guest, ort-compat), agent
+  e3d0ef10, rules 9848654, run by the rig three times: three passes, each with one T1046/T1210
+  (`contacted 20 distinct destinations on port 8445 in 10s`) and one T1046 (`contacted 20
+  distinct ports on 10.0.2.15 in 10s`), both from the scenario's own bash pid. The Sigma rule
+  reverse_shell.yml stays quiet, since no command line names /dev/tcp. Before this scenario
+  the two scan rules rested on unit tests only. Other distributions were not run.
