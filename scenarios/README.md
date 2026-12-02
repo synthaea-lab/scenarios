@@ -172,6 +172,7 @@ sidecars yet; each script's header states what must fire.
 | `defender-exclusion-add.ps1` | A Defender path exclusion added with `Set-MpPreference`, then removed | `T1562.001` | Administrator; Defender active |
 | `ppid-spoof.ps1` | A benign child created with a spoofed parent (`PROC_THREAD_ATTRIBUTE_PARENT_PROCESS`) | `T1134.004` (**gap**: not raised yet, agent#32) | Administrator |
 | `remote-thread-inject.ps1` | `CreateRemoteThread` into a marked `ping.exe` at `kernel32!Sleep(0)`; nothing is written into the target | `T1055` | Administrator, 64-bit PowerShell |
+| `ads-hide.ps1` | `cmd /c type payload.txt > invoice.txt:evil` on a decoy file, plus a `:Zone.Identifier` that must stay quiet | `T1564.004` | Administrator |
 
 The last five are EDR-evasion scenarios: each runs the real mechanism through a benign, marked,
 reversible stand-in. Four assert a detection that fires (lab-validated on `win11`, build
