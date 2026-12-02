@@ -1,0 +1,25 @@
+name: self-spawn-masquerade
+platform: windows
+script: self-spawn-masquerade.ps1
+simulates: >
+  A dropped payload started in a burst under a browser's name (T1059): a copy of the system's
+  hostname.exe named msedge.exe, in a work directory under %TEMP%, started three times by this
+  PowerShell within a few seconds. Browsers fork such bursts on every launch and are excluded
+  only at their trusted install path, so the copy must still alert. Each start prints the
+  computer name and exits; the directory is removed.
+expected_detections:
+  - technique: "T1059"
+    rule: self-spawn   # crates/rules/src/state.rs check_self_spawn: three children of one name under one parent within 30 s
+    min_count: 1
+    tolerance: 0
+  - technique: "T1059/T1036"
+    rule: Sigma rule sigma/windows/susp_appdata_exec.yml   # the rules repository; one per start of an image in the Temp directory
+    min_count: 3
+    tolerance: 0
+notes: >
+  Lab: Windows 11 under VirtualBox, agent 6dc9e4db, rules 9848654, 2026-12-02: four runs of
+  four, each with one T1059 (`comm=msedge.exe spawned 3x in 30s by ppid=<the scenario's
+  PowerShell>`) and three T1059/T1036 (`Executable from AppData or Temp`). The script-host path
+  of the self-spawn rule is exercised by encoded-powershell; this scenario adds a child outside
+  a trusted path and the browser exclusion's masquerade guard. One run also raised an unrelated
+  background T1055 (svchost.exe starting a thread in Memory Compression).
