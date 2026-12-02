@@ -52,4 +52,4 @@ run "git -p help pager escape (T1059)" \
 say "  whoami under bash -i (T1059.004)"
 echo whoami | HOME="$WORK" bash -i >/dev/null 2>&1 || true
 
-say "Done. Work directory: $WORK"
+done_msg "one alert per rule, four rules (see sigma-parent-cmdline.yaml)"
