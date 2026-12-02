@@ -1,0 +1,24 @@
+name: sigma-upload-group-add
+platform: windows
+script: sigma-upload-group-add.ps1
+simulates: >
+  Two Windows Sigma rules on the command lines they describe, each aimed at something that
+  cannot answer: bitsadmin /transfer /upload of a small file of the script's own to a closed
+  local port, stopped after 5 s and its job cancelled (T1041), and Add-LocalGroupMember
+  -SID S-1-5-32-544 of an account that does not exist (T1098). Nothing leaves the host and no
+  group changes.
+expected_detections:
+  - technique: "T1041"
+    rule: sigma bitsadmin_upload_job
+    min_count: 1
+    tolerance: 0
+  - technique: "T1098"
+    rule: sigma powershell_add_sid_to_local_group
+    min_count: 1
+    tolerance: 0
+notes: >
+  Lab: Windows 11 under VirtualBox, agent eade0842, rules 9524427, 2026-12-02: four runs of four
+  with these two alerts. One run also raised an unrelated background T1003.001: OneDrive's denied
+  open of LSASS, which alerts on the lab box only because it has no UAC, so the user's processes
+  run with an administrator's token. The group is named by its well-known SID, so the command
+  line is the same in every Windows language.
