@@ -167,6 +167,7 @@ after itself.
 | --- | --- | --- | --- |
 | `benign-apt-update.sh` | `apt-get update`: an ordinary package-metadata refresh | None (benign) | root, `apt-get` |
 | `benign-apt-install.sh` | A tiny package (GNU `hello`) installed, run once and purged | None (benign) | root, `apt-get`, `dpkg` |
+| `benign-initramfs-build.sh` | An initramfs built with `mkinitramfs -o` into a work directory (not `/boot`): one `cp -p` per kernel module | None (benign) | root, `mkinitramfs` |
 | `benign-dnf-update.sh` | `dnf makecache --refresh`: an ordinary package-metadata refresh, the `benign-apt-update` analogue for RPM systems | None (benign) | root, `dnf` |
 | `benign-dnf-install.sh` | A tiny package (`tree`) installed, run once and removed, the `benign-apt-install` analogue for RPM systems | None (benign) | root, `dnf`, `rpm` |
 | `benign-build.sh` | A hello-world C program cloned from a local git repo and built and run with `make`/`cc` | None (benign) | `git`, `make`, `cc` |

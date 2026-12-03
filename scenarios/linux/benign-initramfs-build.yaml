@@ -1,0 +1,20 @@
+name: benign-initramfs-build
+platform: linux
+script: benign-initramfs-build.sh
+simulates: >
+  An ordinary initramfs build: mkinitramfs (Debian's initramfs-tools) copies every kernel
+  module and helper into its staging directory with `cp -p`, as dpkg's update-initramfs trigger
+  does after a kernel, udev or systemd upgrade. The image is written to the scenario's work
+  directory, not to /boot.
+expected_detections: []
+notes: >
+  No-false-kills baseline (roadmap.md section 2): empty expected_detections, so any alert is a
+  false positive, reported as unexpected.
+
+  Lab: debian12 (kernel 6.1.0-17, VirtualBox), 2026-12-03, rules main 95244270, eBPF sensor,
+  run as root. Agent main (57451ed2's set-time code): T1070.006 x830, one Low alert per `cp -p`
+  of mkinitramfs and its hooks (each copy its own process, so the per-process dedup could not
+  fold them). With agent fix/timestomp-package-lineage (53d7f365: the build's process tree,
+  package-manager lineage, and a 5 s wait for a writer's exec): 0 in each of five runs, and the
+  same 0 for a `dpkg -i` of udev whose trigger rebuilt the initramfs. The rig's default set on
+  that agent: timestomp-linux and touch-timestomp-service still PASS.
