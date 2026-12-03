@@ -108,6 +108,19 @@ and run in the rig's gated default set. `proc-name-spoof.sh` reads the same file
 | `openat2-open.sh` | `/etc/shadow` opened through the unhooked `openat2(2)` syscall instead of `openat(2)` | `T1003.008` | root, `python3`, kernel 5.6 or later |
 | `procfs-alias-read.sh` | `/etc/shadow` read through the `/proc/self/root/` alias, which the file sensor's path filter dropped until agent#469 | `T1003.008` | root, `python3` |
 
+### Discovery, collection and impact
+
+Each proves an agent rule that had no scenario before: the rule counts a shape (distinct
+commands, services or files from one lineage or process), and the scenario crosses its threshold
+once.
+
+| Scenario | Simulates | Expected detection | Needs |
+| --- | --- | --- | --- |
+| `recon-burst.sh` | Nine discovery commands from one shell, across processes, system, network and accounts | `T1057/T1082/T1016/T1087` (RECON-BURST) | `ip`, `ss` |
+| `ssh-private-key-read.sh` | A copy of `cat` dropped under `/tmp` reads a throwaway `~/.ssh/id_ecdsa_sk`; refuses to run if that key exists | `T1552.004` (CREDENTIAL-READ), `T1059/T1036` (`susp_tmp_exec`) | |
+| `staging-dir.sh` | One `python3` process copies 120 throwaway documents from 12 folders of the home directory into one directory under `/tmp` | `T1074.001` (STAGING-DIR) | `python3` |
+| `service-stop-burst.sh` | Five `systemctl --user stop`, one per service, on units that do not exist | `T1489` (SERVICE-STOP-BURST) | `systemctl` |
+
 ### Ransomware and response
 
 | Scenario | Simulates | Expected detection | Needs |

@@ -1,0 +1,15 @@
+name: service-stop-burst
+platform: linux
+script: service-stop-burst.sh
+simulates: >
+  Five systemctl --user stop commands, one per service, from one shell, on units that do not
+  exist.
+expected_detections:
+  - technique: "T1489"
+    rule: check_service_stop_burst   # crates/rules/src/state.rs, SERVICE-STOP-BURST
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-03 on Debian 12 (6.1, VirtualBox), agent f67d8580 with every shipped
+  Sigma rule loaded, scenario run unprivileged, three times: each run raised exactly the counts
+  above and no other rule detection.

@@ -1,0 +1,19 @@
+name: ssh-private-key-read
+platform: linux
+script: ssh-private-key-read.sh
+simulates: >
+  A copy of cat dropped under /tmp reads a throwaway SSH private key at ~/.ssh/id_ecdsa_sk.
+expected_detections:
+  - technique: "T1552.004"
+    rule: CredentialReads::check   # crates/rules/src/credfiles.rs, CREDENTIAL-READ
+    min_count: 1
+    tolerance: 0
+  - technique: "T1059/T1036"
+    rule: sigma susp_tmp_exec   # rules/sigma/linux/susp_tmp_exec.yml: the reader runs from /tmp
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-03 on Debian 12 (6.1, VirtualBox), agent f67d8580 with every shipped
+  Sigma rule loaded, scenario run unprivileged, three times: each run raised exactly the counts
+  above and no other rule detection. The reader runs from /tmp, as a dropped tool does, so the
+  temporary-directory exec rule fires on it too.
