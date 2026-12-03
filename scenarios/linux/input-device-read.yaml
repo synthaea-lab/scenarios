@@ -1,0 +1,16 @@
+name: input-device-read
+platform: linux
+script: input-device-read.sh
+simulates: >
+  A keylogger's first step: a python3 process opens the keyboard's evdev node
+  (/dev/input/event<N>) read-only, outside the input stack, and closes it without reading.
+expected_detections:
+  - technique: "T1056.001"
+    rule: InputDeviceReads::check   # crates/rules/src/input_capture.rs, INPUT-DEVICE-READ
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-03 on Debian 12 (6.1, VirtualBox, its emulated keyboard), run as root,
+  with the agent of the T1056.001 change (INPUT-DEVICE-READ, and the sensor's path filter
+  passing /dev/input/event*): T1056.001 x1 and no other rule detection, twice. Before it the
+  filter dropped every open under /dev/ and the scenario raised nothing.
