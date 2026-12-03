@@ -1,0 +1,24 @@
+name: at-job
+platform: linux
+script: at-job.sh
+simulates: >
+  A job queued with at(1) (T1053.002, Scheduled Task/Job: At): a single no-op `:` for one hour
+  from now, written by `at` into Debian's queue /var/spool/cron/atjobs/, then removed with
+  `atrm` before atd ever runs it. Run as an ordinary user.
+expected_detections:
+  - technique: "T1053.002"
+    rule: check_persistence_write   # crates/rules/src/stateless/persistence.rs: a write to a
+                                    # job file of /var/spool/cron/atjobs/ (not .SEQ, not atspool)
+    min_count: 1
+    tolerance: 0
+notes: >
+  Measured on Debian 12 (at 3.2.5), 2026-12-03: `at` creates atjobs/a<job><time> with
+  O_WRONLY|O_CREAT|O_EXCL for root and for a user, and rewrites atjobs/.SEQ; atd only reads the
+  job file when it runs it, and writes the output under atspool. Debian's at only: RHEL keeps
+  its queue in /var/spool/at/, not covered. `at` is not installed by default on Debian 12.
+
+  Live-tested 2026-12-03 on debian12 (kernel 6.1.0-17, VirtualBox), rules 0f56f9c1, eBPF
+  sensor, run as user vagrant. Agent main fd5aeb6f (the at spool skipped): no T1053.002. With
+  the agent's at rule (05fb007c): T1053.002 x1 in each of three runs (comm at, the job file),
+  nothing else; a job atd then really ran raised only its creation. Through the rig's default
+  set on that agent: PASS.
