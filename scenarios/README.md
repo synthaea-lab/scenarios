@@ -123,6 +123,7 @@ gaps the sensor's path filter hid (agent#481, agent#484) or no rule covered (rul
 | `proc-mem-read.sh` | A `python3` process searches a sibling `sleep`'s stack for a secret through `/proc/<pid>/mem`, read-only, the way mimipenguin scrapes a password | `T1003.007` | root, `python3` |
 | `input-device-read.sh` | A keylogger's first step: the keyboard's `/dev/input/event<N>` opened read-only and closed, nothing read | `T1056.001` (INPUT-DEVICE-READ) | root, `python3`, a keyboard input device |
 | `sigma-network-sniffing.sh` | `tcpdump -i` and `ngrep -d` command lines through stand-in copies of `/bin/true` | `T1040` ×2 (`network_sniffing`) | |
+| `sigma-collection-tunnel.sh` | After the foothold: `cat /etc/login.defs`, screen, microphone and webcam captures and a `chisel` and `ssh -N -R` tunnel through stand-ins of `/bin/true`, then `shred -u` of a throwaway file | `T1201`, `T1113`, `T1123`, `T1125`, `T1572/T1090`, `T1572`, `T1070.004` | `shred` |
 
 ### Ransomware and response
 
