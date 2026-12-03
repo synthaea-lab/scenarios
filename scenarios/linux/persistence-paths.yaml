@@ -1,0 +1,65 @@
+name: persistence-paths
+platform: linux
+script: persistence-paths.sh
+simulates: >
+  One write-intent open in each common Linux persistence location the first path list did not
+  watch: /etc/ld.so.preload and /etc/ld.so.conf.d/ (T1574.006), /etc/pam.d/ and a pam_*.so
+  module (T1556.003), a vendor unit, user units in /etc and ~/.config and a systemd generator
+  (T1543.002), ~/.profile, ~/.bash_profile, ~/.bash_login, ~/.bash_logout and /etc/profile
+  (T1546.004), /etc/udev/rules.d/ (T1546.017), ~/.config/autostart/ (T1547.013), /etc/rc.local
+  (T1037.004), /etc/init.d/ (T1037) and /etc/sudoers.d/ (T1548.003). New files are empty
+  `*.marker` files no reader acts on, existing files get an empty append, and everything the
+  scenario created is removed on exit.
+expected_detections:
+  # check_persistence_write (crates/rules/src/stateless/persistence.rs, run from
+  # RuleState::on_file_open behind the package-manager lineage gate). One alert per step.
+  - technique: "T1574.006"
+    rule: check_persistence_write   # /etc/ld.so.preload, /etc/ld.so.conf.d/
+    min_count: 2
+    tolerance: 0
+  - technique: "T1556.003"
+    rule: check_persistence_write   # /etc/pam.d/, <libdir>/security/pam_*.so
+    min_count: 2
+    tolerance: 0
+  - technique: "T1543.002"
+    rule: check_persistence_write   # /usr/lib/systemd/system/, /etc/systemd/user/,
+                                    # ~/.config/systemd/user/, /etc/systemd/system-generators/
+    min_count: 4
+    tolerance: 0
+  - technique: "T1546.004"
+    rule: check_persistence_write   # ~/.profile, ~/.bash_profile, ~/.bash_login,
+                                    # ~/.bash_logout, /etc/profile
+    min_count: 5
+    tolerance: 0
+  - technique: "T1546.017"
+    rule: check_persistence_write   # /etc/udev/rules.d/
+    min_count: 1
+    tolerance: 0
+  - technique: "T1547.013"
+    rule: check_persistence_write   # ~/.config/autostart/
+    min_count: 1
+    tolerance: 0
+  - technique: "T1037.004"
+    rule: check_persistence_write   # /etc/rc.local
+    min_count: 1
+    tolerance: 0
+  - technique: "T1037"
+    rule: check_persistence_write   # /etc/init.d/
+    min_count: 1
+    tolerance: 0
+  - technique: "T1548.003"
+    rule: check_persistence_write   # /etc/sudoers.d/
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-03 on debian12 (kernel 6.1.0-17, VirtualBox, userland upgraded to
+  Debian 13.7), rules main 95244270, eBPF sensor, scenario run as root. An agent without the
+  added locations (eade0842; persistence.rs unchanged up to main 4e5d6ee8) raised none of these
+  techniques, although every write reaches the agent. With the agent fix (a1af041b, then
+  4733f4a2): exactly the eighteen alerts above in each of five runs, besides the correlator's
+  escalation lines and the T1562.001 of the test harness stopping the agent with `sudo kill
+  -INT`. A reinstall of cron, libpam-modules, libpam-runtime, base-files, bash, sudo and udev
+  under the same agent made 405 write opens in these locations (dpkg 404, pam-auth-update 1)
+  and raised none of them; on 4733f4a2 neither did dpkg's seven writes of
+  /etc/skel/.bashrc.dpkg-new, /etc/bash.bashrc.dpkg-new and dot.bashrc.dpkg-new, which raised
+  T1546.004 x7 before: the gate reads the writer's lineage by image.
