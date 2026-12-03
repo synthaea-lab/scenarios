@@ -1,0 +1,15 @@
+name: recon-burst
+platform: linux
+script: recon-burst.sh
+simulates: >
+  Nine discovery commands from one shell, spanning processes, system, network and accounts
+  (ps, pgrep, uname, hostname, uptime, ip addr, ss, whoami, id).
+expected_detections:
+  - technique: "T1057/T1082/T1016/T1087"
+    rule: check_recon_burst   # crates/rules/src/recon.rs, RECON-BURST
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-03 on Debian 12 (6.1, VirtualBox), agent f67d8580 with every shipped
+  Sigma rule loaded, scenario run unprivileged, three times: each run raised exactly the counts
+  above and no other rule detection.

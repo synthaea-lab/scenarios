@@ -1,0 +1,15 @@
+name: staging-dir
+platform: linux
+script: staging-dir.sh
+simulates: >
+  One python3 process copies 120 throwaway documents from 12 folders of a home directory into
+  one directory under /tmp.
+expected_detections:
+  - technique: "T1074.001"
+    rule: StagingState::check   # crates/rules/src/staging.rs, STAGING-DIR
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-03 on Debian 12 (6.1, VirtualBox), agent f67d8580 with every shipped
+  Sigma rule loaded, scenario run unprivileged, three times: each run raised exactly the counts
+  above and no other rule detection.
