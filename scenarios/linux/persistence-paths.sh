@@ -59,7 +59,10 @@ for lib in /lib /lib64 /usr/lib /usr/lib64; do
     fi
 done
 [ -n "$PAM_MODULE_DIR" ] || die_precondition "no pam_unix.so found: PAM is not installed"
-for dir in /etc/ld.so.conf.d /etc/pam.d /usr/lib/systemd/system /etc/udev/rules.d /etc/init.d \
+# /etc/init.d is not required: the RHEL family (Rocky 9, Fedora) keeps System V scripts in
+# /etc/rc.d/init.d and has no /etc/init.d, so step 17 creates it (new_marker) and removes it
+# again on exit, as it does for the other directories it adds.
+for dir in /etc/ld.so.conf.d /etc/pam.d /usr/lib/systemd/system /etc/udev/rules.d \
     /etc/sudoers.d; do
     [ -d "$dir" ] || die_precondition "$dir does not exist on this host"
 done
