@@ -1,0 +1,41 @@
+name: sigma-collection-tunnel
+platform: linux
+script: sigma-collection-tunnel.sh
+simulates: >
+  What an intruder does after the foothold: a read of the password policy, a screen, microphone
+  and webcam capture, a chisel and an ssh -N -R tunnel, and a dropped file overwritten with shred
+  before its deletion. The capture and tunnel programs are stand-ins of /bin/true.
+expected_detections:
+  - technique: "T1201"
+    rule: sigma password_policy_discovery   # rules/sigma/linux/password_policy_discovery.yml
+    min_count: 1
+    tolerance: 0
+  - technique: "T1113"
+    rule: sigma screen_capture   # rules/sigma/linux/screen_capture.yml
+    min_count: 1
+    tolerance: 0
+  - technique: "T1123"
+    rule: sigma audio_capture   # rules/sigma/linux/audio_capture.yml
+    min_count: 1
+    tolerance: 0
+  - technique: "T1125"
+    rule: sigma video_capture   # rules/sigma/linux/video_capture.yml
+    min_count: 1
+    tolerance: 0
+  - technique: "T1572/T1090"
+    rule: sigma tunnel_tool   # rules/sigma/linux/tunnel_tool.yml
+    min_count: 1
+    tolerance: 0
+  - technique: "T1572"
+    rule: sigma ssh_tunnel_no_shell   # rules/sigma/linux/ssh_tunnel_no_shell.yml
+    min_count: 1
+    tolerance: 0
+  - technique: "T1070.004"
+    rule: sigma secure_file_deletion   # rules/sigma/linux/secure_file_deletion.yml
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-03 on Debian 12 (6.1, VirtualBox), agent 40064da5, scenario run
+  unprivileged, with the seven rules loaded: one alert per expected technique and no other rule
+  detection. The same run's benign corpus (apt update and install, build, git build, systemd timer,
+  curl download, initramfs build) and the 63 other default scenarios raised none of the seven.
