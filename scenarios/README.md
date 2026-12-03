@@ -58,6 +58,7 @@ Unless noted, a scenario runs as an ordinary user against an agent started with
 | --- | --- | --- | --- |
 | `persistence-write.sh` | A marked comment line appended to `~/.bashrc`, removed on exit | `T1546.004` | |
 | `profile-d-write.sh` | A never-sourced `*.marker` file written under `/etc/profile.d/`, removed on exit | `T1546.004` | root |
+| `persistence-paths.sh` | One write-intent open in each of eighteen other persistence locations (ld.so, PAM, systemd units and generators, login files, udev, XDG autostart, rc.local, init.d, sudoers.d): empty `*.marker` files and empty appends, undone on exit | `T1574.006` ×2, `T1556.003` ×2, `T1543.002` ×4, `T1546.004` ×5, `T1546.017`, `T1547.013`, `T1037.004`, `T1037`, `T1548.003` | root |
 | `cron-d-write.sh` | A `*.marker` file holding one comment line written under `/etc/cron.d/`, removed on exit | `T1053.003` | root |
 | `cron-bypass.sh` | Five other ways to schedule a cron job, each a comment-only file or line undone on exit: `mv` into `/etc/cron.d/`, an `/etc/crontab` append, an `/etc/cron.daily/` file, `crontab -u nobody -`, a relative write after `cd /etc/cron.d` | `T1053.003` ×6, `T1007` ×2 (its `crontab -l` checks) | root |
 | `cron-relative-cd.sh` | A `*.marker` comment file written under `/etc/cron.d/` by a relative path, the shell leaving the directory right after; removed on exit | `T1053.003` | root |
