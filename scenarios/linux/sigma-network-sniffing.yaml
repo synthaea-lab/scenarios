@@ -1,0 +1,14 @@
+name: sigma-network-sniffing
+platform: linux
+script: sigma-network-sniffing.sh
+simulates: >
+  Two packet capture command lines on an interface, a tcpdump writing FTP traffic to a file and
+  an ngrep searching it for credentials, run through stand-ins of /bin/true.
+expected_detections:
+  - technique: "T1040"
+    rule: sigma network_sniffing   # rules/sigma/linux/network_sniffing.yml
+    min_count: 2
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-03 on Debian 12 (6.1, VirtualBox), scenario run unprivileged, with
+  rules#19 loaded: T1040 x2 (one per command line) and no other rule detection.

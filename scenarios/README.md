@@ -110,9 +110,9 @@ and run in the rig's gated default set. `proc-name-spoof.sh` reads the same file
 
 ### Discovery, collection and impact
 
-Each proves an agent rule that had no scenario before: the rule counts a shape (distinct
-commands, services or files from one lineage or process), and the scenario crosses its threshold
-once.
+Each proves an agent rule that had no scenario before. The first four cross a rule's threshold
+(distinct commands, services or files from one lineage or process) once; the last three found
+gaps the sensor's path filter hid (agent#481, agent#484) or no rule covered (rules#19).
 
 | Scenario | Simulates | Expected detection | Needs |
 | --- | --- | --- | --- |
@@ -120,6 +120,9 @@ once.
 | `ssh-private-key-read.sh` | A copy of `cat` dropped under `/tmp` reads a throwaway `~/.ssh/id_ecdsa_sk`; refuses to run if that key exists | `T1552.004` (CREDENTIAL-READ), `T1059/T1036` (`susp_tmp_exec`) | |
 | `staging-dir.sh` | One `python3` process copies 120 throwaway documents from 12 folders of the home directory into one directory under `/tmp` | `T1074.001` (STAGING-DIR) | `python3` |
 | `service-stop-burst.sh` | Five `systemctl --user stop`, one per service, on units that do not exist | `T1489` (SERVICE-STOP-BURST) | `systemctl` |
+| `proc-mem-read.sh` | A `python3` process searches a sibling `sleep`'s stack for a secret through `/proc/<pid>/mem`, read-only, the way mimipenguin scrapes a password | `T1003.007` | root, `python3` |
+| `input-device-read.sh` | A keylogger's first step: the keyboard's `/dev/input/event<N>` opened read-only and closed, nothing read | `T1056.001` (INPUT-DEVICE-READ) | root, `python3`, a keyboard input device |
+| `sigma-network-sniffing.sh` | `tcpdump -i` and `ngrep -d` command lines through stand-in copies of `/bin/true` | `T1040` ×2 (`network_sniffing`) | |
 
 ### Ransomware and response
 

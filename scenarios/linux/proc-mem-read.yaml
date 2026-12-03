@@ -1,0 +1,16 @@
+name: proc-mem-read
+platform: linux
+script: proc-mem-read.sh
+simulates: >
+  Credential scraping through another process's memory: a python3 process opens a sibling
+  sleep's /proc/<pid>/mem read-only and searches its stack for a secret.
+expected_detections:
+  - technique: "T1003.007"
+    rule: ProcMemState::on_file_open   # crates/rules/src/proc_mem_state.rs
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-03 on Debian 12 (6.1, VirtualBox), run as root, with the agent of
+  agent#481 (the sensor's path filter passes a read of a /proc mem file): T1003.007 x1 and no
+  other rule detection, three runs. Before agent#481 the filter dropped every read under /proc/
+  and the scenario raised nothing.
