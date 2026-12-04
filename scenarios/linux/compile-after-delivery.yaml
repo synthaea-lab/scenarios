@@ -11,4 +11,10 @@ expected_detections:
     min_count: 2
     tolerance: 0
 notes: >
-  Pending live test on debian12.
+  Live-tested 2026-12-04 on debian12 (kernel 6.1.0-17, VirtualBox), agent main 071dc409, eBPF
+  sensor, run as user vagrant. Rules main (9cb67343): no alert. With the rules'
+  compile_dropped_source rule: T1027.004 x2 in each of three runs, nothing else from the
+  scenario. Through the rig on that content: default set PASS 72; the rule also fires once on
+  ld-preload-hijack, which compiles /tmp/edr-test-preload.c (a true positive its frozen sidecar
+  does not list, so UNEXPECTED); benign set PASS 8 (npm and headless browser skipped, not
+  installed), including benign-build and benign-git-build, which compile under $HOME.
