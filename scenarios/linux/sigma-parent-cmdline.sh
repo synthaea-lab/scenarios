@@ -23,7 +23,7 @@ set -euo pipefail
 
 . "$(dirname "${BASH_SOURCE[0]}")/../../lib/common.sh"
 
-for tool in python3 bash whoami; do
+for tool in python3 bash whoami setsid; do
     require_command "$tool"
 done
 [ -x /bin/dash ] || die_precondition "/bin/dash not found"
@@ -50,6 +50,11 @@ run "shell under a Celery worker (T1059.004)" \
 run "git -p help pager escape (T1059)" \
     "$WORK/git" -c 'sh -c "exit 0" "bash 0<&1"; exit 0' git -p help
 say "  whoami under bash -i (T1059.004)"
-echo whoami | HOME="$WORK" bash -i >/dev/null 2>&1 || true
+# Its own session, so no controlling terminal: an interactive bash that finds one takes it for
+# job control, and in a background process group of that terminal it is stopped by SIGTTIN,
+# script and all, where timeout cannot end it (the rig from a Windows host, debian12,
+# 2026-12-04, twice in two runs). setsid execs bash in place, so whoami's parent is still
+# `bash -i`.
+echo whoami | HOME="$WORK" setsid -w bash -i >/dev/null 2>&1 || true
 
 done_msg "one alert per rule, four rules (see sigma-parent-cmdline.yaml)"
