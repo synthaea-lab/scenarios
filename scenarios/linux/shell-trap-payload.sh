@@ -28,6 +28,7 @@ require_command nohup
 
 make_workdir WORK "$HOME" .synthaea-scenario-trap-
 PAYLOAD="$WORK/payload.sh"
+# shellcheck disable=SC2016  # $0 and $1 are the payload script's own, expanded when it runs
 printf '#!/bin/sh\n: > "$(dirname "$0")/fired-$1"\n' > "$PAYLOAD"
 
 say "sh: trap on EXIT that starts the payload with nohup (T1546.005)..."
