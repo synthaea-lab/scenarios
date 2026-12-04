@@ -62,7 +62,7 @@ Unless noted, a scenario runs as an ordinary user against an agent started with
 | `cron-d-write.sh` | A `*.marker` file holding one comment line written under `/etc/cron.d/`, removed on exit | `T1053.003` | root |
 | `cron-bypass.sh` | Five other ways to schedule a cron job, each a comment-only file or line undone on exit: `mv` into `/etc/cron.d/`, an `/etc/crontab` append, an `/etc/cron.daily/` file, `crontab -u nobody -`, a relative write after `cd /etc/cron.d` | `T1053.003` ×6, `T1007` ×2 (its `crontab -l` checks) | root |
 | `cron-relative-cd.sh` | A `*.marker` comment file written under `/etc/cron.d/` by a relative path, the shell leaving the directory right after; removed on exit | `T1053.003` | root |
-| `at-job.sh` | A no-op job queued with `at` for one hour from now, then removed with `atrm` before it runs (Debian's queue) | `T1053.002` | `at` |
+| `at-job.sh` | A no-op job queued with `at` for one hour from now, then removed with `atrm` before it runs (Debian's queue, `/var/spool/cron/atjobs/`, or RHEL's, `/var/spool/at/`) | `T1053.002` | `at` |
 | `system-binary-replaced.sh` | Its own copy of `true` planted in `/usr/bin` and overwritten in place, then a staged copy renamed from `/var/tmp` into `/usr/sbin`; no binary the system ships is touched, both removed on exit | `T1554` ×3 | root |
 | `ssh-authorized-keys.sh` | A comment line (no key) appended to the user's `~/.ssh/authorized_keys`, truncated away on exit | `T1098.004` | an existing `~/.ssh/authorized_keys` |
 | `log-clear.sh` | A throwaway file under `/var/log/` deleted | `T1070.002` | root |
