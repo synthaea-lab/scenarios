@@ -1,0 +1,21 @@
+name: sigma-chmod-dracut-lookalike
+platform: linux
+script: sigma-chmod-dracut-lookalike.sh
+simulates: >
+  chmod 755 on a directory under /var/tmp/dracut.<id>/, the path dracut uses for its staging
+  tree, run by a script that is not dracut (T1222.002). The chmod_sensitive_dirs filter for
+  dracut needs both that path and dracut as the parent, so the lookalike must still alert.
+  Every command is harmless and runs for real.
+expected_detections:
+  - technique: "T1222.002"
+    rule: sigma chmod_sensitive_dirs
+    min_count: 1
+    tolerance: 0
+notes: >
+  Pair of benign-initramfs-build: the real dracut build raises nothing, this lookalike raises
+  the rule. Needs rules with filter_main_dracut (rules#23) and an agent that reads
+  ParentCommandLine (agent#466).
+  Live-tested 2026-12-04 on Rocky Linux 9.7 (kernel 5.14, eBPF sensor), agent 4c0068cf with the
+  shipped Sigma rules including filter_main_dracut, scenario run as an unprivileged user via
+  the rig, three runs: each raised T1222.002 x1 and nothing else judged. The same agent and rules
+  on benign-initramfs-build (real dracut build): 0 alerts.
