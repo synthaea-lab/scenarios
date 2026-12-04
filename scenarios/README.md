@@ -127,6 +127,7 @@ gaps the sensor's path filter hid (agent#481, agent#484) or no rule covered (rul
 | `input-device-read.sh` | A keylogger's first step: the keyboard's `/dev/input/event<N>` opened read-only and closed, nothing read | `T1056.001` (INPUT-DEVICE-READ) | root, `python3`, a keyboard input device |
 | `sigma-network-sniffing.sh` | `tcpdump -i` and `ngrep -d` command lines through stand-in copies of `/bin/true` | `T1040` ×2 (`network_sniffing`) | |
 | `sigma-collection-tunnel.sh` | After the foothold: `cat /etc/login.defs`, screen, microphone and webcam captures and a `chisel` and `ssh -N -R` tunnel through stand-ins of `/bin/true`, then `shred -u` of a throwaway file | `T1201`, `T1113`, `T1123`, `T1125`, `T1572/T1090`, `T1572`, `T1070.004` | `shred` |
+| `sigma-timer-hidden-lock.sh` | A payload scheduled with `systemd-run --on-calendar`, run from a dot-named directory under `/tmp`, then `passwd -l`, `usermod -L` and `chage -E 0` on an administrator, all through stand-ins of `/bin/true` | `T1053.006`, `T1564.001`, `T1059/T1036`, `T1531` ×3 |  |
 
 ### Ransomware and response
 
