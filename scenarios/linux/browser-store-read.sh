@@ -44,7 +44,7 @@ make_browser_root() {
         dir=$(dirname "$dir")
     done
     if [ "${#missing[@]}" -gt 0 ]; then
-        mkdir -p -m 700 "$root"
+        ( umask 077 && mkdir -p "$root" )
         add_cleanup remove_empty_dirs "${missing[@]}"
     fi
     make_workdir "$1" "$root" synthaea-scenario.
