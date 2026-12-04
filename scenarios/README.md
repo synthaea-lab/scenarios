@@ -93,6 +93,7 @@ Unless noted, a scenario runs as an ordinary user against an agent started with
 | `proc-mem-inject.sh` | A Python process opens the `/proc/<pid>/mem` of a `sleep` it did not start read-write and writes 8 bytes back unchanged, no ptrace call | `T1055.009` | root, `python3` |
 | `systemd-unit-start.sh` | A oneshot unit written under `/etc/systemd/system/` and started, then a long-installed distribution unit started, which must stay silent | `T1543.002` (two alerts: the file, the start) | root, `systemctl` |
 | `systemd-timer.sh` | `/bin/true` scheduled one hour out with `systemd-run --on-active`, then a `.timer`/`.service` pair installed under `/etc/systemd/system/` and its timer started; both stopped and removed before they fire | `T1053.006` ×4, `T1543.002` | root, `systemd-run` |
+| `space-after-filename.sh` | A copy of `/bin/true` named `report.txt ` (trailing space) run from a work directory under `$HOME`, removed on exit | `T1036.006` | |
 | `timestomp-linux.sh` | File times set explicitly three ways, next to a write, a plain `touch` and a `chmod` that must stay silent | `T1070.006` (three alerts) | `bpf` in the active LSM list, kernel 5.14 or later (an agent with agent#443 below 6.3) |
 | `signal.sh` | Unprivileged `SIGTERM` and `SIGKILL` aimed at the agent, amid unrelated signal traffic | `T1562.001` | root; the `kill` and `verify-kill` modes restart the agent |
 
