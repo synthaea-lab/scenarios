@@ -62,7 +62,7 @@ Unless noted, a scenario runs as an ordinary user against an agent started with
 | `cron-d-write.sh` | A `*.marker` file holding one comment line written under `/etc/cron.d/`, removed on exit | `T1053.003` | root |
 | `cron-bypass.sh` | Five other ways to schedule a cron job, each a comment-only file or line undone on exit: `mv` into `/etc/cron.d/`, an `/etc/crontab` append, an `/etc/cron.daily/` file, `crontab -u nobody -`, a relative write after `cd /etc/cron.d` | `T1053.003` ×6, `T1007` ×2 (its `crontab -l` checks) | root |
 | `cron-relative-cd.sh` | A `*.marker` comment file written under `/etc/cron.d/` by a relative path, the shell leaving the directory right after; removed on exit | `T1053.003` | root |
-| `at-job.sh` | A no-op job queued with `at` for one hour from now, then removed with `atrm` before it runs (Debian's queue) | `T1053.002` | `at` |
+| `at-job.sh` | A no-op job queued with `at` for one hour from now, then removed with `atrm` before it runs (Debian's queue, `/var/spool/cron/atjobs/`, or RHEL's, `/var/spool/at/`) | `T1053.002` | `at` |
 | `system-binary-replaced.sh` | Its own copy of `true` planted in `/usr/bin` and overwritten in place, then a staged copy renamed from `/var/tmp` into `/usr/sbin`; no binary the system ships is touched, both removed on exit | `T1554` ×3 | root |
 | `ssh-authorized-keys.sh` | A comment line (no key) appended to the user's `~/.ssh/authorized_keys`, truncated away on exit | `T1098.004` | an existing `~/.ssh/authorized_keys` |
 | `log-clear.sh` | A throwaway file under `/var/log/` deleted | `T1070.002` | root |
@@ -81,6 +81,7 @@ Unless noted, a scenario runs as an ordinary user against an agent started with
 | `curl-upload-paste-service.sh` | `curl --data-binary @file` to a paste service name that resolves to loopback; nothing leaves the machine | `T1567.003` (Sigma) | `curl` |
 | `sigma-audit-cred-archive.sh` | Four command lines through stand-ins (copies of `/bin/true` named after the tool): `auditctl -e 0`, `systemctl mask --now auditd`, `unshadow /etc/passwd /etc/shadow`, a passworded `7z` of an SSH key | `T1562.001` x3 (two Sigma rules and the agent's security-tool-stop rule), `T1003.008`, `T1560.001` (Sigma) | |
 | `sigma-chmod-account.sh` | `chmod +x` on a file under /tmp, then the local accounts read with `getent passwd` and `cat /etc/passwd`, all for real | `T1222.002` ×1, `T1087.001` ×2 (Sigma) | |
+| `sigma-chmod-dracut-lookalike.sh` | `chmod 755` on a directory under `/var/tmp/dracut.<id>/`, dracut's staging path, run by a script that is not dracut: the boundary of the dracut filter in chmod_sensitive_dirs (pair of `benign-initramfs-build`) | `T1222.002` ×1 (Sigma) | |
 | `base64-pipe-shell.sh` | `bash -c` one-liner that decodes a harmless base64 text into `sh` | `T1059.004/T1027`, with three `T1059.004` (`shell_pipe_to_shell` and the agent's base64-decode rule twice) | `base64` |
 | `browser-spawned-shell.sh` | A copy of the shell named `firefox` starts `sh -c true` | `T1189/T1059.004` (Sigma) | |
 | `sigma-evasion-impact.sh` | Twelve defense evasion and impact command lines (syslog removed, `chattr -i`, UFW, firewalld and Kaspersky stopped, sleep targets masked, hidepid, miner arguments, an offensive tool, `usermod -aG root`, `bpftrace --unsafe`, `auditctl -D`), each run by a copy of `/bin/true` named after the tool | `T1562.001` ×2, ten other techniques ×1 (Sigma) | |
@@ -175,7 +176,7 @@ after itself.
 | --- | --- | --- | --- |
 | `benign-apt-update.sh` | `apt-get update`: an ordinary package-metadata refresh | None (benign) | root, `apt-get` |
 | `benign-apt-install.sh` | A tiny package (GNU `hello`) installed, run once and purged | None (benign) | root, `apt-get`, `dpkg` |
-| `benign-initramfs-build.sh` | An initramfs built with `mkinitramfs -o` into a work directory (not `/boot`): one `cp -p` per kernel module | None (benign) | root, `mkinitramfs` |
+| `benign-initramfs-build.sh` | An initramfs built with `mkinitramfs -o` (Debian) or `dracut --force` (RHEL, Fedora) into a work directory (not `/boot`): one `cp -p` per kernel module, units and udev rules copied into a staging tree | None (benign) | root, `mkinitramfs` or `dracut` |
 | `benign-dnf-update.sh` | `dnf makecache --refresh`: an ordinary package-metadata refresh, the `benign-apt-update` analogue for RPM systems | None (benign) | root, `dnf` |
 | `benign-dnf-install.sh` | A tiny package (`tree`) installed, run once and removed, the `benign-apt-install` analogue for RPM systems | None (benign) | root, `dnf`, `rpm` |
 | `benign-build.sh` | A hello-world C program cloned from a local git repo and built and run with `make`/`cc` | None (benign) | `git`, `make`, `cc` |
