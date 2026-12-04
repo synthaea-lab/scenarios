@@ -1,0 +1,26 @@
+name: system-binary-replaced
+platform: linux
+script: system-binary-replaced.sh
+simulates: >
+  A system binary trojaned by an intruder with root (T1554, Compromise Host Software Binary):
+  the scenario's own copy of `true`, planted in /usr/bin under a name no package owns, is
+  overwritten in place with `false`, then a copy of `true` staged in /var/tmp is renamed into
+  /usr/sbin, the atomic swap a replaced sshd or sudo takes. No binary the system ships is
+  touched, and both files are removed on exit.
+expected_detections:
+  # crates/rules/src/stateless/persistence.rs: check_persistence_write for the planting and the
+  # overwrite (a write-intent open of a file directly in /usr/bin, /usr/sbin, /bin or /sbin,
+  # behind the package-manager lineage gate), check_persistence_rename for the staged copy
+  # renamed into /usr/sbin.
+  - technique: "T1554"
+    rule: check_persistence_write
+    min_count: 3
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-04 on debian12 (kernel 6.1.0-17, VirtualBox), rules 0f56f9c1, eBPF sensor,
+  run as root. Agent main (05fb007c, the at-job head): no T1554. With the agent's system binary
+  rule (7754a026): T1554 x3 in each of three runs (comm cp twice, comm mv), nothing else from
+  the scenario. In the same measurement, `dpkg -i` of the installed at package (it writes
+  /usr/bin/at.dpkg-new and renames it over /usr/bin/at) raised nothing, nor did `install` into
+  /usr/local/bin or a library copied into /usr/lib/x86_64-linux-gnu, which the rule does not
+  watch; `sed -i` on a file of /usr/bin raised one, for its temporary file.
