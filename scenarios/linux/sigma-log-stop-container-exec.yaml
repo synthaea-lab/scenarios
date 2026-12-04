@@ -1,0 +1,21 @@
+name: sigma-log-stop-container-exec
+platform: linux
+script: sigma-log-stop-container-exec.sh
+simulates: >
+  An intruder stopping rsyslog and masking systemd-journald, then opening a shell inside a
+  container with kubectl exec and docker exec. systemctl, kubectl and docker are stand-ins of
+  /bin/true.
+expected_detections:
+  - technique: "T1562.006"
+    rule: sigma syslog_service_stopped   # rules/sigma/linux/syslog_service_stopped.yml
+    min_count: 2
+    tolerance: 0
+  - technique: "T1609"
+    rule: sigma container_exec_shell   # rules/sigma/linux/container_exec_shell.yml
+    min_count: 2
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-04 on Debian 12 (6.1, VirtualBox), agent a6fd2220 with rules#22, scenario
+  run unprivileged: the expected alerts and nothing else, in two runs. The same build's default
+  set (70 pass) and benign corpus (8 pass; benign-browser-headless skipped, no browser on the
+  guest) raised none of T1539, T1555.003, T1562.006 or T1609.

@@ -123,6 +123,7 @@ gaps the sensor's path filter hid (agent#481, agent#484) or no rule covered (rul
 | --- | --- | --- | --- |
 | `recon-burst.sh` | Nine discovery commands from one shell, across processes, system, network and accounts | `T1057/T1082/T1016/T1087` (RECON-BURST) | `ip`, `ss` |
 | `ssh-private-key-read.sh` | A copy of `cat` dropped under `/tmp` reads a throwaway `~/.ssh/id_ecdsa_sk`; refuses to run if that key exists | `T1552.004` (CREDENTIAL-READ), `T1059/T1036` (`susp_tmp_exec`) | |
+| `browser-store-read.sh` | A copy of `cat` run from `/tmp` reading a throwaway Firefox `cookies.sqlite` and Chrome `Login Data`, each in a throwaway profile directory | `T1539`, `T1555.003`, `T1059/T1036` |  |
 | `staging-dir.sh` | One `python3` process copies 120 throwaway documents from 12 folders of the home directory into one directory under `/tmp` | `T1074.001` (STAGING-DIR) | `python3` |
 | `service-stop-burst.sh` | Five `systemctl --user stop`, one per service, on units that do not exist | `T1489` (SERVICE-STOP-BURST) | `systemctl` |
 | `proc-mem-read.sh` | A `python3` process searches a sibling `sleep`'s stack for a secret through `/proc/<pid>/mem`, read-only, the way mimipenguin scrapes a password | `T1003.007` | root, `python3` |
@@ -130,6 +131,7 @@ gaps the sensor's path filter hid (agent#481, agent#484) or no rule covered (rul
 | `sigma-network-sniffing.sh` | `tcpdump -i` and `ngrep -d` command lines through stand-in copies of `/bin/true` | `T1040` ×2 (`network_sniffing`) | |
 | `sigma-collection-tunnel.sh` | After the foothold: `cat /etc/login.defs`, screen, microphone and webcam captures and a `chisel` and `ssh -N -R` tunnel through stand-ins of `/bin/true`, then `shred -u` of a throwaway file | `T1201`, `T1113`, `T1123`, `T1125`, `T1572/T1090`, `T1572`, `T1070.004` | `shred` |
 | `sigma-timer-hidden-lock.sh` | A payload scheduled with `systemd-run --on-calendar`, run from a dot-named directory under `/tmp`, then `passwd -l`, `usermod -L` and `chage -E 0` on an administrator, all through stand-ins of `/bin/true` | `T1053.006`, `T1564.001`, `T1059/T1036`, `T1531` ×3 |  |
+| `sigma-log-stop-container-exec.sh` | `systemctl stop rsyslog` and `systemctl mask systemd-journald`, then `kubectl exec … -- /bin/sh` and `docker exec … bash`, all through stand-ins of `/bin/true` | `T1562.006` ×2, `T1609` ×2 |  |
 
 ### Ransomware and response
 

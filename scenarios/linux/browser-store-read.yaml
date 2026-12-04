@@ -1,0 +1,25 @@
+name: browser-store-read
+platform: linux
+script: browser-store-read.sh
+simulates: >
+  An infostealer run from /tmp reading a Firefox profile's cookies.sqlite and a Chrome profile's
+  Login Data. Both are throwaway files in throwaway profile directories; the reader is a copy of
+  cat.
+expected_detections:
+  - technique: "T1539"
+    rule: CredentialReads::check   # crates/rules/src/credfiles.rs, CREDENTIAL-READ
+    min_count: 1
+    tolerance: 0
+  - technique: "T1555.003"
+    rule: CredentialReads::check   # crates/rules/src/credfiles.rs, CREDENTIAL-READ
+    min_count: 1
+    tolerance: 0
+  - technique: "T1059/T1036"
+    rule: sigma susp_tmp_exec   # rules/sigma/linux/susp_tmp_exec.yml: the reader runs from /tmp
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-04 on Debian 12 (6.1, VirtualBox), agent a6fd2220 with rules#22, scenario
+  run unprivileged: the expected alerts and nothing else, in two runs. The same build's default
+  set (70 pass) and benign corpus (8 pass; benign-browser-headless skipped, no browser on the
+  guest) raised none of T1539, T1555.003, T1562.006 or T1609.
