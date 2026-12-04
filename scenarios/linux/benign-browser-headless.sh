@@ -6,7 +6,7 @@
 # and renderer children in their own sandboxes), each writing into a profile directory and
 # opening many sockets. That multi-process, multi-connection burst is exactly what behavioural
 # detection built for malware tends to misread. This runs a real browser headless against a
-# LOCAL file:// page -- so the shape is faithful but the run is offline and deterministic --
+# LOCAL file:// page -- so the shape is faithful and the run is deterministic: no network but one DNS lookup --
 # dumping the rendered DOM and discarding it. Everything lives under one throwaway profile
 # directory in $HOME, removed on exit. It must raise NOTHING.
 #
@@ -39,16 +39,23 @@ make_workdir WORK "$HOME" synthaea-scenario-benign-browser-headless-
 PAGE="$WORK/page.html"
 PROFILE="$WORK/profile"
 
+# The image points at a name under `.invalid` (RFC 6761: it never resolves), so every run makes
+# the browser resolve a name: a DNS datagram, the network leg the correlator's dropper-chain and
+# staging rules need beside the browser's own /tmp scratch files. Without it only some runs
+# resolved a name (4 of 15 on Rocky 9.7, 2026-12-04), so a regression in that gate showed up
+# one run in four. Nothing leaves the host but that lookup; the fetch fails, the DOM is dumped.
 cat > "$PAGE" <<'HTML'
 <!doctype html>
 <title>Synthaea benign browser scenario</title>
 <h1 id="marker">synthaea benign render</h1>
+<img src="http://synthaea-scenario.invalid/pixel.png" alt="">
 HTML
 
 say "Rendering a local page headless with $BROWSER..."
 # --headless --dump-dom renders the page and prints the DOM. --user-data-dir keeps the whole
 # profile inside the throwaway directory; --no-sandbox lets it run in the lab's minimal
-# environment; and the networking flags keep it strictly offline so the run is deterministic.
+# environment; and the networking flags keep background networking off, so the one lookup above is
+# the only traffic and the run is deterministic.
 DOM="$WORK/dom.html"
 if ! "$BROWSER" \
         --headless \
