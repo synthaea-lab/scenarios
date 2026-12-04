@@ -1,0 +1,31 @@
+name: sigma-timer-hidden-lock
+platform: linux
+script: sigma-timer-hidden-lock.sh
+simulates: >
+  An intruder scheduling its payload on a transient systemd timer with systemd-run --on-calendar,
+  running it from a dot-named directory under /tmp, then locking an administrator out with
+  passwd -l, usermod -L and chage -E 0. systemd-run, passwd, usermod, chage and the payload are
+  stand-ins of /bin/true.
+expected_detections:
+  - technique: "T1053.006"
+    rule: sigma systemd_run_timer   # rules/sigma/linux/systemd_run_timer.yml
+    min_count: 1
+    tolerance: 0
+  - technique: "T1564.001"
+    rule: sigma hidden_temp_exec   # rules/sigma/linux/hidden_temp_exec.yml
+    min_count: 1
+    tolerance: 0
+  - technique: "T1059/T1036"
+    rule: sigma susp_tmp_exec   # rules/sigma/linux/susp_tmp_exec.yml
+    min_count: 1
+    tolerance: 0
+  - technique: "T1531"
+    rule: sigma account_locked   # rules/sigma/linux/account_locked.yml
+    min_count: 3
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-04 on Debian 12 (6.1, VirtualBox), agent 66452f8c, scenario run
+  unprivileged, with the three rules loaded: one alert per expected detection (T1531 x3) and no
+  other. The same build's default set (66 pass, at-job skipped: no at) and benign corpus (apt
+  update and install, initramfs build, build, systemd timer, pip install, git build, curl
+  download) raised none of the three rules.
