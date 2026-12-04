@@ -8,13 +8,14 @@ simulates: >
   /etc/systemd/system/, loaded and the timer started. Both timers are stopped, the files removed
   and systemd reloaded before either fires.
 expected_detections:
-  # crates/rules/src/stateless/persistence.rs: check_systemd_service_persistence tags the start
-  # of a new `.timer` unit T1053.006 (journal sensor), check_persistence_write tags a `.timer`
-  # file in a unit directory T1053.006 and the `.service` T1543.002.
+  # crates/rules/src/stateless/persistence.rs tags the start of a new `.timer` unit T1053.006
+  # (check_systemd_service_persistence, journal sensor) and a `.timer` file in a unit directory
+  # T1053.006 (check_persistence_write); rules' Sigma systemd_run_timer tags the systemd-run exec
+  # with --on-active T1053.006. The `.service` file is T1543.002.
   - technique: "T1053.006"
-    rule: check_systemd_service_persistence   # two timer starts; plus check_persistence_write
-                                              # for the .timer file
-    min_count: 3
+    rule: check_systemd_service_persistence   # two timer starts, the .timer file, the
+                                              # systemd-run exec (Sigma systemd_run_timer)
+    min_count: 4
     tolerance: 0
   - technique: "T1543.002"
     rule: check_persistence_write   # the .service file the timer runs
@@ -26,8 +27,9 @@ notes: >
   user) or a unit file did; systemd-run writes its transient units under /run/systemd/transient/,
   which no write rule watches.
 
-  Live-tested 2026-12-04 on debian12 (kernel 6.1.0-17, VirtualBox), rules 0f56f9c1, eBPF sensor,
-  run as root. Agent main (66452f8c): T1543.002 x4, no T1053.006. With the agent's timer retag
-  (816a4af5): T1053.006 x3 and T1543.002 x1 in each of three runs, nothing else from the
-  scenario. Through the rig's default set on that agent: PASS, and persistence-paths and
-  systemd-unit-start keep their T1543.002 counts.
+  Live-tested 2026-12-04 on debian12 (kernel 6.1.0-17, VirtualBox), rules 4e1e6db9 (with
+  systemd_run_timer, rules#21), eBPF sensor, run as root. Agent main (66452f8c): T1053.006 x1
+  (the Sigma rule) and T1543.002 x4. With the agent's timer retag (816a4af5): T1053.006 x4 and
+  T1543.002 x1 in each of three runs, nothing else from the scenario. Before rules#21 (rules
+  0f56f9c1) the same agent gave T1053.006 x3. Through the rig's default set on that agent: PASS,
+  and persistence-paths and systemd-unit-start keep their T1543.002 counts.

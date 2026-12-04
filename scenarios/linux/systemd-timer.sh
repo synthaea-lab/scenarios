@@ -13,8 +13,9 @@
 # Safety: both timers fire one hour from now and run /bin/true; the scenario stops them before
 # the script ends, removes the unit files and reloads systemd, so nothing they name ever runs.
 #
-# Four alerts: T1053.006 for the transient timer's start, T1053.006 for the `.timer` file,
-# T1543.002 for the `.service` file it runs, T1053.006 for that timer's start.
+# Five alerts: T1053.006 for the systemd-run command (rules' Sigma systemd_run_timer) and for the
+# transient timer's start, T1053.006 for the `.timer` file, T1543.002 for the `.service` file it
+# runs, T1053.006 for that timer's start.
 #
 # Usage:
 #   1) terminal A: sudo target/release/agent run
@@ -69,4 +70,4 @@ sleep 2
 say "Stopping and removing both timers..."
 cleanup
 
-done_msg "three T1053.006 alerts and one T1543.002"
+done_msg "four T1053.006 alerts and one T1543.002"
