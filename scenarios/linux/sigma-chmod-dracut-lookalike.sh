@@ -28,6 +28,6 @@ mkdir "$WORK/initramfs"
 
 say "Running chmod on a dracut-shaped staging path, parent is not dracut..."
 say "  chmod 755 $WORK/initramfs (T1222.002)"
-chmod 755 "$WORK/initramfs" </dev/null >/dev/null 2>&1 || true
+chmod 755 "$WORK/initramfs" >/dev/null 2>&1 || true
 
 done_msg "one chmod alert (see sigma-chmod-dracut-lookalike.yaml)"
