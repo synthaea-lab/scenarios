@@ -1,0 +1,14 @@
+name: compile-after-delivery
+platform: linux
+script: compile-after-delivery.sh
+simulates: >
+  Compile after delivery (T1027.004, Obfuscated Files or Information: Compile After Delivery): a C
+  source dropped directly in /tmp and one under a dot-named directory in /tmp, each compiled with
+  cc into a work directory under $HOME and run once, as an ordinary user, then removed.
+expected_detections:
+  - technique: "T1027.004"
+    rule: sigma compile_dropped_source   # rules/sigma/linux/compile_dropped_source.yml
+    min_count: 2
+    tolerance: 0
+notes: >
+  Pending live test on debian12.
