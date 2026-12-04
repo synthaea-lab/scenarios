@@ -12,4 +12,8 @@ expected_detections:
     min_count: 2
     tolerance: 0
 notes: >
-  Pending live test on debian12.
+  Live-tested 2026-12-04 on debian12 (kernel 6.1.0-17, VirtualBox), agent main 20415298, eBPF
+  sensor, run as user vagrant. Rules main (b1270518): no alert. With the rules' shell_trap_payload
+  rule: T1546.005 x2 in each of three runs, nothing else from the scenario. Through the rig on
+  that content: default set PASS 70, benign set PASS 8 (npm and headless browser skipped, not
+  installed), and no other scenario raises T1546.005.
