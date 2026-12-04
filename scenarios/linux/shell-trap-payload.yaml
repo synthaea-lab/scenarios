@@ -3,9 +3,9 @@ platform: linux
 script: shell-trap-payload.sh
 simulates: >
   Persistence through the shell trap builtin (T1546.005, Event Triggered Execution: Trap): sh -c
-  plants a trap on EXIT and bash -c a trap on TERM, each starting a script with nohup when it
-  fires. The script only creates a marker file in a work directory under $HOME, run as an
-  ordinary user, then removed.
+  plants a trap on exit (signal 0, the POSIX spelling of EXIT) and bash -c a trap on TERM, each
+  starting a script with nohup when it fires. The script only creates a marker file in a work
+  directory under $HOME, run as an ordinary user, then removed.
 expected_detections:
   - technique: "T1546.005"
     rule: sigma shell_trap_payload   # rules/sigma/linux/shell_trap_payload.yml

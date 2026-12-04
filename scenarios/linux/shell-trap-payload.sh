@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Shell trap payload scenario (T1546.005, Event Triggered Execution: Trap): two shells planting a
-# trap whose action starts a script with nohup, one fired on exit, one on SIGTERM.
+# trap whose action starts a script with nohup, one fired on exit (signal 0, the POSIX spelling
+# of EXIT), one on SIGTERM.
 #
 # The Sigma rule shell_trap_payload (rules repo, sigma/linux/shell_trap_payload.yml) reports a
 # shell whose command line sets a trap that fetches, decodes or starts a program. The trap
@@ -31,13 +32,13 @@ PAYLOAD="$WORK/payload.sh"
 # shellcheck disable=SC2016  # $0 and $1 are the payload script's own, expanded when it runs
 printf '#!/bin/sh\n: > "$(dirname "$0")/fired-$1"\n' > "$PAYLOAD"
 
-say "sh: trap on EXIT that starts the payload with nohup (T1546.005)..."
-sh -c "trap 'nohup sh $PAYLOAD exit >/dev/null 2>&1' EXIT"
+say "sh: trap on exit (signal 0) that starts the payload with nohup (T1546.005)..."
+sh -c "trap 'nohup sh $PAYLOAD exit >/dev/null 2>&1' 0"
 
 say "bash: trap on TERM that starts the payload with nohup, then a TERM to itself (T1546.005)..."
 bash -c "trap 'nohup sh $PAYLOAD term >/dev/null 2>&1' TERM; kill -TERM \$\$"
 
-[ -e "$WORK/fired-exit" ] || check_fail "the EXIT trap did not start the payload"
+[ -e "$WORK/fired-exit" ] || check_fail "the exit (signal 0) trap did not start the payload"
 [ -e "$WORK/fired-term" ] || check_fail "the TERM trap did not start the payload"
 
 done_msg "two T1546.005 alerts from the Sigma rule shell_trap_payload"
