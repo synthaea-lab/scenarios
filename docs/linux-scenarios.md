@@ -135,6 +135,8 @@ the standard library directories plus what `/etc/ld.so.conf` declares, with `/tm
 The variable is set on a single `sleep` rather than on a `sh -c` wrapper: a wrapper would carry
 `LD_PRELOAD` on two execs and make the count 1 or 2 depending on drain timing. The paths are
 fixed because the marker path is compiled into the library and the alert names the library path.
+The C source is the exception: it sits in a named `mktemp -d` subdirectory of `/tmp`, because a source compiled
+directly from `/tmp` is what `compile_dropped_source` reports (`T1027.004`, owned by `compile-after-delivery`).
 The script warns if the marker is missing, which means the library did not load.
 
 ### `ld-audit-hijack.sh`

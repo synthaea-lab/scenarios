@@ -27,16 +27,23 @@ set -euo pipefail
 
 . "$(dirname "${BASH_SOURCE[0]}")/../../lib/common.sh"
 
-# Fixed paths, on purpose: the marker path is compiled into the constructor below, and
-# the alert names the library path. They are the stimulus (do not switch to mktemp).
-SRC=/tmp/edr-test-preload.c
+# Fixed paths for the library and the marker, on purpose: the marker path is compiled into
+# the constructor below, and the alert names the library path. They are the stimulus (do not
+# switch them to mktemp).
 LIB=/tmp/edr-test-preload.so
 MARKER=/tmp/edr-test-preload.marker
 
-cleanup() { rm -f "$SRC" "$LIB" "$MARKER"; }
+cleanup() { rm -f "$LIB" "$MARKER"; }
 add_cleanup cleanup
 
 require_command cc "install a C compiler: Alpine apk add build-base, Debian apt install build-essential"
+
+# The source goes in a named subdirectory of /tmp, not directly in it: a C source compiled
+# from /tmp itself is what the compile_dropped_source rule (T1027.004) reports, and this
+# scenario asserts T1574.006 only (compile-after-delivery owns T1027.004). Always under /tmp,
+# whatever TMPDIR says, as in ld-audit-hijack.
+make_workdir DIR /tmp synthaea-ldpreload-
+SRC="$DIR/edr-test-preload.c"
 
 cat > "$SRC" <<'C'
 /* Proves the LD_PRELOAD constructor ran — nothing else. No hooked symbols,
