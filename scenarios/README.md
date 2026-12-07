@@ -69,6 +69,7 @@ Unless noted, a scenario runs as an ordinary user against an agent started with
 | `log-clear.sh` | A throwaway file under `/var/log/` deleted | `T1070.002` | root |
 | `journald-vacuum.sh` | `journalctl --vacuum-time=1s` run against a throwaway journal directory | `T1070.002` | `journalctl` (systemd) |
 | `history-file-delete.sh` | `rm` of a throwaway `.bash_history` in a work directory | `T1070.003` (Sigma) | |
+| `history-logging-disabled.sh` | `bash -c` with `unset HISTFILE`, `sh -c` with `HISTFILE=/dev/null`, and a throwaway `.bash_history` symlinked to `/dev/null` with `ln`, then a `bash -c` that only resizes its history, which must stay quiet | `T1562.003` ×3 (Sigma) | |
 | `touch-timestomp-service.sh` | `touch -r` onto a throwaway `*.service` file in a work directory | `T1070.006` (two alerts: Sigma, the new file times) | `bpf` in the active LSM list |
 | `firewall-flush.sh` | `iptables -F` inside a throwaway network namespace; the host's rules are untouched | `T1562.004` (Sigma) | opt-in: root, `iptables` (not on every box), `unshare` |
 | `shell-pipe-to-shell.sh` | A harmless `bash -c` one-liner piped into `sh` | `T1059.004` (Sigma) | |

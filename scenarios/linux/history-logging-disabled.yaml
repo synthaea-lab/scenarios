@@ -1,0 +1,21 @@
+name: history-logging-disabled
+platform: linux
+script: history-logging-disabled.sh
+simulates: >
+  Impair command history logging (T1562.003): bash -c with unset HISTFILE, sh -c with
+  HISTFILE=/dev/null, and a throwaway .bash_history in a work directory under $HOME replaced by
+  a symlink to /dev/null with ln, as an ordinary user; then a bash -c that only resizes its
+  history, which must stay quiet.
+expected_detections:
+  - technique: "T1562.003"
+    rule: sigma history_logging_disabled   # rules/sigma/linux/history_logging_disabled.yml
+    min_count: 3
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-07 on debian12 (kernel 6.1.0-17, VirtualBox), agent main 0c058a9f, eBPF
+  sensor, run as user vagrant; the exec events carry the command lines as written ("bash -c
+  unset HISTFILE; true", "ln -sf /dev/null .../.bash_history"). Rules main (5906fb3e): no alert.
+  With the rules' history_logging_disabled rule: T1562.003 x3 in each of three runs; the
+  HISTSIZE=10000 run stays quiet. Through the rig on that content: default set PASS 75, no other
+  scenario raises T1562.003 (kernel-module-load failed once on its known insmod race and passed
+  2/2 alone); benign set PASS 8 (npm and headless browser skipped, not installed).
