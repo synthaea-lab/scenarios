@@ -1,0 +1,19 @@
+name: privileged-container-run
+platform: linux
+script: privileged-container-run.sh
+simulates: >
+  Deploy container (T1610): docker run --privileged, podman run --pid=host and nerdctl run with
+  the host's root mounted, as an ordinary user, then a docker run mounting a host subdirectory
+  only, which must stay quiet. docker, podman and nerdctl are stand-ins of /bin/true.
+expected_detections:
+  - technique: "T1610"
+    rule: sigma privileged_container_run   # rules/sigma/linux/privileged_container_run.yml
+    min_count: 3
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-07 on debian12 (kernel 6.1.0-17, VirtualBox), agent main 9bfd2112, eBPF
+  sensor, run as user vagrant. Rules main (4d6e1000): no alert. With the rules'
+  privileged_container_run rule: T1610 x3 in each of three runs, nothing else; the
+  subdirectory-only docker run stays quiet. Through the rig on that content: default set PASS 75
+  (ld-preload-hijack still raises its known UNEXPECTED T1027.004), no other scenario raises
+  T1610; benign set PASS 8 (npm and headless browser skipped, not installed).

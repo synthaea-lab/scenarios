@@ -98,6 +98,7 @@ Unless noted, a scenario runs as an ordinary user against an agent started with
 | `space-after-filename.sh` | A copy of `/bin/true` named `report.txt ` (trailing space) run from a work directory under `$HOME`, removed on exit | `T1036.006` | |
 | `shell-trap-payload.sh` | `sh -c` and `bash -c` planting a trap (on exit as signal `0`, on `TERM`) whose action starts a marker script with `nohup`, from a work directory under `$HOME` | `T1546.005` ×2 (Sigma) | |
 | `compile-after-delivery.sh` | A harmless C source dropped directly in `/tmp` and one under a dot-named directory there, compiled with `cc` into a work directory under `$HOME` and run | `T1027.004` ×2 (Sigma) | |
+| `privileged-container-run.sh` | `docker run --privileged`, `podman run --pid=host` and `nerdctl run -v /:/host` through stand-ins of `/bin/true`, then a `docker run` mounting a host subdirectory only, which must stay quiet | `T1610` ×3 (Sigma) | |
 | `timestomp-linux.sh` | File times set explicitly three ways, next to a write, a plain `touch` and a `chmod` that must stay silent | `T1070.006` (three alerts) | `bpf` in the active LSM list, kernel 5.14 or later (an agent with agent#443 below 6.3) |
 | `signal.sh` | Unprivileged `SIGTERM` and `SIGKILL` aimed at the agent, amid unrelated signal traffic | `T1562.001` | root; the `kill` and `verify-kill` modes restart the agent |
 
