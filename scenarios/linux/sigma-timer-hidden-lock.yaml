@@ -5,7 +5,7 @@ simulates: >
   An intruder scheduling its payload on a transient systemd timer with systemd-run --on-calendar,
   running it from a dot-named directory under /tmp, then locking an administrator out with
   passwd -l, usermod -L and chage -E 0. systemd-run, passwd, usermod, chage and the payload are
-  stand-ins of /bin/true.
+  stand-ins of /bin/true. The payload is named kworker, so it also trips the kernel-thread-name rule.
 expected_detections:
   - technique: "T1053.006"
     rule: sigma systemd_run_timer   # rules/sigma/linux/systemd_run_timer.yml
@@ -19,6 +19,10 @@ expected_detections:
     rule: sigma susp_tmp_exec   # rules/sigma/linux/susp_tmp_exec.yml
     min_count: 1
     tolerance: 0
+  - technique: "T1036.004"
+    rule: sigma kernel_thread_name_exec   # rules/sigma/linux/kernel_thread_name_exec.yml
+    min_count: 1
+    tolerance: 0
   - technique: "T1531"
     rule: sigma account_locked   # rules/sigma/linux/account_locked.yml
     min_count: 3
@@ -29,3 +33,6 @@ notes: >
   other. The same build's default set (66 pass, at-job skipped: no at) and benign corpus (apt
   update and install, initramfs build, build, systemd timer, pip install, git build, curl
   download) raised none of the three rules.
+  Rocky 9 full run 2026-12-07 (agent 0c058a9f, rules 5906fb3): the rule kernel_thread_name_exec
+  (T1036.004, merged the same day) raised one alert on the stand-in named kworker, in addition to
+  the four expected detections; expected_detections now lists it. Debian 12 not replayed since.
