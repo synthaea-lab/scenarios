@@ -36,6 +36,6 @@ say "Starting a binary named kworker (T1036.004)..."
 "$WORK/kworker" </dev/null >/dev/null 2>&1 || true
 
 say "Running the test program, whose argv[0] is a bare bracket (must stay quiet)..."
-"/usr/bin/[" -f /etc/os-release ] </dev/null >/dev/null 2>&1 || true
+bash -c 'exec -a "[" "$1" -f /etc/os-release "]"' _ "/usr/bin/[" </dev/null >/dev/null 2>&1 || true
 
 done_msg "T1036.004 x2 alerts"
