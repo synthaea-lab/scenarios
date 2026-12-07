@@ -1,0 +1,18 @@
+name: registry-run-key
+platform: windows
+script: registry-run-key.ps1
+simulates: >
+  Persistence through the registry Run keys (T1547.001): `reg.exe add` of a value under
+  HKCU\...\Run and under HKLM\...\RunOnce, and `New-ItemProperty` of one under HKCU\...\Run,
+  each naming notepad.exe and deleted seconds later, before any logon reads it. A fourth
+  `reg.exe add` under a key of the scenario's own is the near miss and must stay quiet.
+expected_detections:
+  - technique: "T1547.001"
+    rule: RuleState::on_registry_set   # RUN-KEY, crates/rules/src/run_key.rs, on the ETW Kernel-Registry SetValueKey write
+    min_count: 3
+    tolerance: 0
+notes: >
+  Lab: Windows 11 (build 26200) under VirtualBox, 2026-12-07. On agent 78751bd0 the sensor
+  emitted the three writes as resolved RegistrySet events but no rule read them: T1547.001 x0.
+  With the RUN-KEY rule: T1547.001 x3 (reg.exe twice, powershell.exe once), nothing for the
+  near miss, and no T1547.001 in the benign corpus.
