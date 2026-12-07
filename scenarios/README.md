@@ -215,6 +215,7 @@ sidecar except `windows-container`, and each script's header states what must fi
 | `ads-hide.ps1` | `cmd /c type payload.txt > invoice.txt:evil` on a decoy file, plus a `:Zone.Identifier` that must stay quiet | `T1564.004` | Administrator |
 | `self-spawn-masquerade.ps1` | A copy of `hostname.exe` named `msedge.exe` in `%TEMP%`, started three times: a browser's name at the wrong place must not inherit the browser exclusion | `T1059` (self-spawn), `T1059/T1036` ×3 (Sigma) | |
 | `sigma-lolbins.ps1` | `nltest /domain_trusts`, `certutil -urlcache`, `mshta`, `regsvr32 /s \\host\share`, `rundll32 shell32.dll,ShellExec_RunDLL` aimed at nothing that answers, and `wevtutil cl` of a log of its own | `T1482`, `T1105`, `T1218.005`, `T1218.010`, `T1218.011` (Sigma), `T1070.001` ×4 | Administrator |
+| `registry-run-key.ps1` | `reg.exe add` under `HKCU\...\Run` and `HKLM\...\RunOnce`, `New-ItemProperty` under `HKCU\...\Run`, each deleted seconds later, and a near miss under a key of its own | `T1547.001` ×3 | Administrator |
 | `sigma-upload-group-add.ps1` | `bitsadmin /transfer /upload` to a closed local port, stopped and cancelled, and `Add-LocalGroupMember -SID S-1-5-32-544` of an account that does not exist | `T1041`, `T1098` (Sigma) | Administrator |
 
 The five from `amsi-bypass` to `ppid-spoof` are EDR-evasion scenarios: each runs the real mechanism through a benign, marked,
