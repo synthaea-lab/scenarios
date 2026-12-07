@@ -1,0 +1,30 @@
+name: upx-packed-exec
+platform: linux
+script: upx-packed-exec.sh
+simulates: >
+  Software packing (T1027.002, Obfuscated Files or Information: Software Packing): a copy of
+  /bin/true packed with upx in a work directory under $HOME and run once, as an ordinary user;
+  then a plain copy of the upx tool itself, which carries the UPX magic far inside its data and
+  must stay quiet.
+expected_detections:
+  - technique: "YARA"
+    rule: upx_packed_elf   # rules/yara/packer/upx_packed_elf.yar (technique meta T1027.002), on the packed file written
+    min_count: 1
+    tolerance: 0
+  - technique: "RESPONSE-QUARANTINE"
+    rule: response::quarantine_file   # crates/response; observe mode in the rig, so it only records what it would have moved
+    min_count: 1
+    tolerance: 0
+  - technique: "T1070.006"
+    rule: evaluate_file_set_time   # crates/rules/src/stateless/indicator_removal.rs; upx copies the source file's times onto the packed file
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-07 on debian12 (kernel 6.1.0-17, VirtualBox), agent main ac4ca41d, eBPF
+  sensor, upx 4.2.4 (upx-ucl), run as user vagrant. Rules main (89667b96): T1070.006 only (upx
+  sets the packed file's times). With the rules' upx_packed_elf rule: YARA x1 (upx_packed_elf
+  matched report.packed), RESPONSE-QUARANTINE x1 (observe mode) and T1070.006 x1 in each of three
+  runs; the copy of the upx tool stays quiet. A first version that exited right after the copy
+  removed the work directory before the 200 ms scan settle and matched nothing; the script now
+  waits 2 s. Through the rig: PASS 2/2 alone; the default set raised no other YARA match; benign
+  set PASS 8 (npm and headless browser skipped, not installed).
