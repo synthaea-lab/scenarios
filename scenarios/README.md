@@ -69,6 +69,7 @@ Unless noted, a scenario runs as an ordinary user against an agent started with
 | `log-clear.sh` | A throwaway file under `/var/log/` deleted | `T1070.002` | root |
 | `journald-vacuum.sh` | `journalctl --vacuum-time=1s` run against a throwaway journal directory | `T1070.002` | `journalctl` (systemd) |
 | `history-file-delete.sh` | `rm` of a throwaway `.bash_history` in a work directory | `T1070.003` (Sigma) | |
+| `history-logging-disabled.sh` | `bash -c` with `unset HISTFILE`, `sh -c` with `HISTFILE=/dev/null`, and a throwaway `.bash_history` symlinked to `/dev/null` with `ln`, then a `bash -c` that only resizes its history, which must stay quiet | `T1562.003` ×3 (Sigma) | |
 | `touch-timestomp-service.sh` | `touch -r` onto a throwaway `*.service` file in a work directory | `T1070.006` (two alerts: Sigma, the new file times) | `bpf` in the active LSM list |
 | `firewall-flush.sh` | `iptables -F` inside a throwaway network namespace; the host's rules are untouched | `T1562.004` (Sigma) | opt-in: root, `iptables` (not on every box), `unshare` |
 | `shell-pipe-to-shell.sh` | A harmless `bash -c` one-liner piped into `sh` | `T1059.004` (Sigma) | |
@@ -95,6 +96,7 @@ Unless noted, a scenario runs as an ordinary user against an agent started with
 | `proc-mem-inject.sh` | A Python process opens the `/proc/<pid>/mem` of a `sleep` it did not start read-write and writes 8 bytes back unchanged, no ptrace call | `T1055.009` | root, `python3` |
 | `systemd-unit-start.sh` | A oneshot unit written under `/etc/systemd/system/` and started, then a long-installed distribution unit started, which must stay silent | `T1543.002` (two alerts: the file, the start) | root, `systemctl` |
 | `systemd-timer.sh` | `/bin/true` scheduled one hour out with `systemd-run --on-active`, then a `.timer`/`.service` pair installed under `/etc/systemd/system/` and its timer started; both stopped and removed before they fire | `T1053.006` ×4, `T1543.002` | root, `systemd-run` |
+| `kernel-thread-name.sh` | A copy of `/bin/sleep` started as `[kworker/0:2]` with `exec -a` and a copy of `/bin/true` named `kworker`, from a work directory under `$HOME`, then `/usr/bin/[` run as the test program, which must stay quiet | `T1036.004` ×2 (Sigma) | |
 | `space-after-filename.sh` | A copy of `/bin/true` named `report.txt ` (trailing space) run from a work directory under `$HOME`, removed on exit | `T1036.006` | |
 | `shell-trap-payload.sh` | `sh -c` and `bash -c` planting a trap (on exit as signal `0`, on `TERM`) whose action starts a marker script with `nohup`, from a work directory under `$HOME` | `T1546.005` ×2 (Sigma) | |
 | `compile-after-delivery.sh` | A harmless C source dropped directly in `/tmp` and one under a dot-named directory there, compiled with `cc` into a work directory under `$HOME` and run | `T1027.004` ×2 (Sigma) | |

@@ -1,0 +1,21 @@
+name: kernel-thread-name
+platform: linux
+script: kernel-thread-name.sh
+simulates: >
+  Kernel thread name masquerade (T1036.004, Masquerading: Masquerade Task or Service): a copy of
+  /bin/sleep started with argv[0] "[kworker/0:2]" through bash's exec -a, and a copy of /bin/true
+  named kworker, both from a work directory under $HOME, as an ordinary user; then /usr/bin/[ run
+  as the test program, which must stay quiet.
+expected_detections:
+  - technique: "T1036.004"
+    rule: sigma kernel_thread_name_exec   # rules/sigma/linux/kernel_thread_name_exec.yml
+    min_count: 2
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-07 on debian12 (kernel 6.1.0-17, VirtualBox), agent main 78751bd0, eBPF
+  sensor, run as user vagrant; the exec event carries the spoofed argv[0] ("[kworker/0:2] 1").
+  Rules main (d9d34032): no alert. With the rules' kernel_thread_name_exec rule: T1036.004 x2 in
+  each of three runs; the /usr/bin/[ run stays quiet. Through the rig on that content: default set
+  PASS 75; the rule also fires once on sigma-timer-hidden-lock, which runs a /bin/true copy named
+  kworker from a hidden directory (a true positive its frozen sidecar does not list, so
+  UNEXPECTED); benign set PASS 8 (npm and headless browser skipped, not installed).
