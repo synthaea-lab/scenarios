@@ -11,9 +11,25 @@ expected_detections:
     rule: check_web_server_spawns_shell
     min_count: 3   # ITERATIONS=3 in the script, one alert per iteration
     tolerance: 0
+  - technique: "T1059/T1036"
+    rule: exec from a temporary directory   # crates/rules: the stand-in web server binary lives in /tmp
+    min_count: 3
+    tolerance: 0
+  - technique: "T1505.003"
+    rule: shell spawned by a web server   # crates/correlator: one per iteration, no access-log line to pair with
+    min_count: 3
+    tolerance: 0
 notes: >
   The assertion is on the server, not in the agent: after the grouping cron
   (`/api/cron/group-detections`), `GET /api/cases/{id}` returns a prevalence line per
   detection. TAG=shared on two enrolled hosts reads "seen on 2 hosts"; a TAG run on one
   host reads "seen on 1 host" (the count includes the detection's own event). Needs an
   uploading agent; `--standalone` produces the alert and no server-side evidence.
+
+  The stand-in `nginx` is the same copy of a shell in /tmp that `lineage.sh` uses, so each
+  iteration also raises the exec from a temporary directory and the web-server shell alert, as it
+  does there. Lab runs 2026-12-07, agent origin/main 071dc409 + fix/browser-temp-dropper-chain
+  639be280, rules main d9d3403, three runs each: Rocky 9.7 (5.14.0-611) and a Debian VM with the
+  6.1.0-57 cloud kernel gave `T1059 x3`, `T1059/T1036 x3`, `T1505.003 x3` and nothing else
+  (plus the response follow-ups, which the judge does not count). The earlier sidecar listed
+  `T1059` alone and the judge reported the other two as unexpected.

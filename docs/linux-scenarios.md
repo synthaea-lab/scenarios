@@ -581,13 +581,14 @@ raised `T1059/T1071` about forty times.
 ### `prevalence-lineage.sh`
 
 [Script](../scenarios/linux/prevalence-lineage.sh) · [sidecar](../scenarios/linux/prevalence-lineage.yaml) ·
-`T1059 ×3` · `TAG`; agents enrolled with a [control plane](https://github.com/synthaea-lab/server)
+`T1059 ×3`, `T1059/T1036 ×3`, `T1505.003 ×3` · `TAG`; agents enrolled with a [control plane](https://github.com/synthaea-lab/server)
 
 The `lineage.sh` chain, from `/tmp/prevalence-<TAG>/nginx`. The agent alerts locally as in
 `lineage.sh`; the point is on the server, which records the transition
 `/tmp/prevalence-<TAG>/nginx -> <shell>` as a prevalence key. Running the same `TAG` on two hosts
 must show "seen on 2 hosts" on the case's transition line, and a `TAG` run on one host "seen on 1
-host". The sidecar asserts only the local alert; the fleet half is read on the server.
+host". The sidecar asserts only the local alerts (the same three as `lineage.sh`, since the stand-in
+`nginx` is the same copy of a shell in `/tmp`); the fleet half is read on the server.
 
 ## Other stimuli
 
