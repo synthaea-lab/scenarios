@@ -165,7 +165,7 @@ the configuration.
 
 | Scenario | Simulates | Expected detection | Needs |
 | --- | --- | --- | --- |
-| `prevalence-lineage.sh` | The `lineage.sh` chain from a directory named by `TAG`, run on two hosts | `T1059`, with the case showing how many hosts saw the transition | Two hosts with agents uploading to a [control plane](https://github.com/synthaea-lab/server) (not `--standalone`); `TAG` set |
+| `prevalence-lineage.sh` | The `lineage.sh` chain from a directory named by `TAG`, run on two hosts | `T1059`, `T1059/T1036`, `T1505.003`, with the case showing how many hosts saw the transition | Two hosts with agents uploading to a [control plane](https://github.com/synthaea-lab/server) (not `--standalone`); `TAG` set |
 
 ### Benign corpus (no detection expected)
 
