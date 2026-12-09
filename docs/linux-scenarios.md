@@ -139,6 +139,29 @@ The C source is the exception: it sits in a named `mktemp -d` subdirectory of `/
 directly from `/tmp` is what `compile_dropped_source` reports (`T1027.004`, owned by `compile-after-delivery`).
 The script warns if the marker is missing, which means the library did not load.
 
+### `ld-preload-evasion.sh`
+
+[Script](../scenarios/linux/ld-preload-evasion.sh) · [sidecar](../scenarios/linux/ld-preload-evasion.yaml) ·
+`T1574.006 ×7` · needs `cc`
+
+The first version of `check_ld_preload_hijack` trusted any value that began with a trusted prefix
+or had no leading `/`, and judged only the first of `LD_PRELOAD` and `LD_AUDIT` it found. This
+scenario runs `/bin/true` seven times, each with an environment that loads a library from `/tmp`
+and that version let through: a relative path (`./evil.so`), a `..` out of a trusted prefix
+(`/usr/lib/../..<dir>/evil.so`), a space-separated list, a bare name with `LD_LIBRARY_PATH` on the
+work directory, a trusted `LD_PRELOAD` next to a hostile `LD_AUDIT`, `LD_PRELOAD` set twice
+(glibc loads the last, musl the first, the probe keeps the last and flags the repeat), and a value longer than the
+sensor's 245-byte capture slot with the hostile entry past the cut. Each must raise one alert.
+
+`/bin/true` exits at once, so the environment has to come from the probe at exec time, not from
+`/proc`. The repeated name needs a helper (`exec_env.c`, `execve` with the environment as given):
+`env` and the shell both merge two entries of one name. The work directory is a named sub-directory
+of `/tmp` for the reason given under `ld-preload-hijack.sh`. A variant whose marker line is
+missing is a warning (the alert is what is checked).
+
+Not covered, on purpose: an environment of more than 128 entries (the probe stops scanning and
+reads `/proc`, which an exited process cannot answer) and `LD_LIBRARY_PATH` alone (no rule judges it).
+
 ### `ld-audit-hijack.sh`
 
 [Script](../scenarios/linux/ld-audit-hijack.sh) · [sidecar](../scenarios/linux/ld-audit-hijack.yaml) ·

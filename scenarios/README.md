@@ -38,6 +38,7 @@ Unless noted, a scenario runs as an ordinary user against an agent started with
 | `encoded-stager.sh` | A base64 blob in a file, decoded with `base64 --decode` and piped into `sh` | `T1059.004` | |
 | `ld-preload-hijack.sh` | `LD_PRELOAD` pointed at a shared object outside the dynamic linker's trusted paths | `T1574.006` | A C compiler (`cc`) |
 | `ld-audit-hijack.sh` | `LD_AUDIT` pointing at a benign rtld-audit library under `/tmp` | `T1574.006` | `cc`, glibc for the library to load |
+| `ld-preload-evasion.sh` | Seven ways to load a library from `/tmp` while the `LD_PRELOAD`/`LD_AUDIT`/`LD_LIBRARY_PATH` value looks trusted: relative path, `..`, space list, bare name, `LD_AUDIT` next to a trusted `LD_PRELOAD`, a repeated name, a value cut at the sensor's slot | `T1574.006` ×7 | `cc` |
 | `pid-reuse.sh` | A recycled pid posing as `sed` renames files; `real` mode runs a real `sed -i.bak` as a control | `T1486` (`recycled`), none (`real`) | root, `python3` |
 
 ### Network
