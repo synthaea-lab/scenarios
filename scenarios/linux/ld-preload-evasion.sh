@@ -17,7 +17,7 @@
 #                                             the check judged the first of the two names only
 #   repeated   LD_PRELOAD set twice, trusted first
 #                                             glibc loads the last value, musl the first, and the
-#                                             probe keeps the first
+#                                             probe keeps the last and flags the repeat
 #   cut        LD_PRELOAD=<trusted path of 250+ bytes>:<evil>
 #                                             the probe's slot holds 245 bytes of value, so the
 #                                             evil entry was never seen

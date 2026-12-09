@@ -150,7 +150,7 @@ scenario runs `/bin/true` seven times, each with an environment that loads a lib
 and that version let through: a relative path (`./evil.so`), a `..` out of a trusted prefix
 (`/usr/lib/../..<dir>/evil.so`), a space-separated list, a bare name with `LD_LIBRARY_PATH` on the
 work directory, a trusted `LD_PRELOAD` next to a hostile `LD_AUDIT`, `LD_PRELOAD` set twice
-(glibc loads the last, musl the first, the probe keeps the first), and a value longer than the
+(glibc loads the last, musl the first, the probe keeps the last and flags the repeat), and a value longer than the
 sensor's 245-byte capture slot with the hostile entry past the cut. Each must raise one alert.
 
 `/bin/true` exits at once, so the environment has to come from the probe at exec time, not from
