@@ -1,0 +1,29 @@
+name: registry-winlogon-ifeo
+platform: windows
+script: registry-winlogon-ifeo.ps1
+simulates: >
+  Persistence through Winlogon helper values and Image File Execution Options: the machine
+  Winlogon Userinit value rewritten with its own data and a per-user Winlogon Shell naming
+  explorer.exe (T1547.004), an IFEO Debugger and a SilentProcessExit MonitorProcess for a
+  program that does not exist (T1546.012), and an IFEO Debugger on sethc.exe, the sticky-keys
+  backdoor (T1546.008). Every debugger names notepad.exe and is deleted seconds later. An IFEO
+  GlobalFlag and a Winlogon value of the scenario's own are the near misses and must stay quiet.
+expected_detections:
+  - technique: "T1547.004"
+    rule: RuleState::on_registry_set   # WINLOGON-HELPER, crates/rules/src/registry_autostart.rs
+    min_count: 2
+    tolerance: 0
+  - technique: "T1546.012"
+    rule: RuleState::on_registry_set   # IFEO-DEBUGGER, crates/rules/src/registry_autostart.rs
+    min_count: 2
+    tolerance: 0
+  - technique: "T1546.008"
+    rule: RuleState::on_registry_set   # IFEO-DEBUGGER on a logon-screen accessibility program
+    min_count: 1
+    tolerance: 0
+notes: >
+  Lab: Windows 11 (build 26200) under VirtualBox, 2026-12-09. Before the rule only the Run and
+  RunOnce keys were read, so none of these writes raised anything. With WINLOGON-HELPER and
+  IFEO-DEBUGGER: T1547.004 x2 (reg.exe, powershell.exe), T1546.012 x2, T1546.008 x1, in 5 of 5
+  runs, nothing for the near misses. A first version deleted its values with reg.exe: eleven
+  reg.exe children of one shell raised the self-spawn burst (T1059), so cleanup uses PowerShell.
