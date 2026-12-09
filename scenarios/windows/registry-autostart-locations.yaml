@@ -1,0 +1,57 @@
+name: registry-autostart-locations
+platform: windows
+script: registry-autostart-locations.ps1
+simulates: >
+  The less common registry autostart locations, each written once by powershell.exe through the
+  .NET registry API: BootExecute, the three LSA package lists, AppInit_DLLs and LoadAppInit_DLLs
+  and a netsh helper rewritten with their own data; a screensaver, an Active Setup StubPath, a
+  print port monitor and a W32Time provider created under marked names pointing at absent files
+  and deleted seconds later. Lsa LimitBlankPasswordUse and the user's WallPaper, rewritten too,
+  must stay quiet. AppCertDlls is left out: while it exists every CreateProcess loads its DLL.
+expected_detections:
+  - technique: "T1547.001"
+    rule: RuleState::on_registry_set   # Session Manager BootExecute, crates/rules/src/registry_autostart.rs
+    min_count: 1
+    tolerance: 0
+  - technique: "T1547.002"
+    rule: RuleState::on_registry_set   # Lsa Authentication Packages, crates/rules/src/registry_autostart.rs
+    min_count: 1
+    tolerance: 0
+  - technique: "T1547.005"
+    rule: RuleState::on_registry_set   # Lsa Security Packages, crates/rules/src/registry_autostart.rs
+    min_count: 1
+    tolerance: 0
+  - technique: "T1556.002"
+    rule: RuleState::on_registry_set   # Lsa Notification Packages, crates/rules/src/registry_autostart.rs
+    min_count: 1
+    tolerance: 0
+  - technique: "T1546.010"
+    rule: RuleState::on_registry_set   # AppInit_DLLs and LoadAppInit_DLLs, crates/rules/src/registry_autostart.rs
+    min_count: 2
+    tolerance: 0
+  - technique: "T1546.007"
+    rule: RuleState::on_registry_set   # NetSh helper, crates/rules/src/registry_autostart.rs
+    min_count: 1
+    tolerance: 0
+  - technique: "T1546.002"
+    rule: RuleState::on_registry_set   # HKCU screensaver, crates/rules/src/registry_autostart.rs
+    min_count: 1
+    tolerance: 0
+  - technique: "T1547.014"
+    rule: RuleState::on_registry_set   # Active Setup StubPath, crates/rules/src/registry_autostart.rs
+    min_count: 1
+    tolerance: 0
+  - technique: "T1547.010"
+    rule: RuleState::on_registry_set   # print port monitor Driver, crates/rules/src/registry_autostart.rs
+    min_count: 1
+    tolerance: 0
+  - technique: "T1547.003"
+    rule: RuleState::on_registry_set   # W32Time provider DllName, crates/rules/src/registry_autostart.rs
+    min_count: 1
+    tolerance: 0
+notes: >
+  Lab: Windows 11 (build 26200) under VirtualBox, 2026-12-09. Before the rule none of these
+  locations was read. With REGISTRY-AUTOSTART: all twelve alerts, written by powershell.exe, in 5
+  of 5 runs, nothing for LimitBlankPasswordUse or WallPaper; afterwards BootExecute, the three LSA
+  lists (kinds included) were unchanged and the scenario's keys were gone. Passes in the Windows
+  11 default set (19 of 19).
