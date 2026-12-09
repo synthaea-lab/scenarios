@@ -1,0 +1,38 @@
+name: ld-preload-evasion
+platform: linux
+script: ld-preload-evasion.sh
+simulates: >
+  Seven ways to load a shared object from /tmp through the dynamic linker while the
+  LD_PRELOAD, LD_AUDIT or LD_LIBRARY_PATH value looks trusted (T1574.006): a relative path,
+  a `..` out of a trusted prefix, a space-separated list, a bare name with a hostile
+  LD_LIBRARY_PATH, a trusted LD_PRELOAD next to a hostile LD_AUDIT, LD_PRELOAD set twice, and
+  a value longer than the sensor's capture slot. The library only proves it was loaded.
+expected_detections:
+  - technique: "T1574.006"
+    rule: check_ld_preload_hijack   # crates/rules/src/stateless/privilege_escalation.rs,
+                                     # with crates/rules/src/ld_trust.rs
+    min_count: 7
+    tolerance: 0
+  - technique: "T1059/T1036"
+    rule: exec from a temporary directory   # crates/rules: exec_env, the helper that sets
+                                             # LD_PRELOAD twice, is compiled and run from /tmp
+    min_count: 1
+    tolerance: 0
+notes: >
+  One alert per variant: each runs /bin/true once with the hostile environment. Two control
+  execs (control-trusted, control-bare) carry ordinary trusted values and must raise nothing, so
+  an alert on every LD_PRELOAD would push the count past 7 and fail the scenario. The one
+  T1059/T1036 is the exec of the compiled exec_env helper from /tmp, not an LD_PRELOAD alert.
+  Measured on Debian 13.8 (kernel 6.1, glibc): the library loaded in all seven variants every
+  run, and the agent before the fix of the check raised none of the seven in 7 runs (5 plain, 2
+  under CPU load), where the agent with the fix raised exactly one each in 7 of 7.
+
+  The ways the check reads a value now, all in ld_trust.rs: entries split on `:` and spaces,
+  `..` resolved before the prefix test, a path with a `/` that is not absolute never trusted, a
+  bare name trusted only while LD_LIBRARY_PATH stays inside the trust set, every LD_PRELOAD and
+  LD_AUDIT pair judged. `repeated` and `cut` need the sensor to say so: a repeated name gets a
+  schema::ENV_VALUE_REPEATED pair and a value over 245 bytes ends with schema::ENV_VALUE_CUT.
+
+  Not covered, on purpose: an environment of more than 128 entries (the probe stops scanning and
+  falls back to /proc, which an already exited process cannot answer) and LD_LIBRARY_PATH alone
+  (no rule judges it). Both are in the agent's docs/sensors/linux/wire-format.md, "Limits".
