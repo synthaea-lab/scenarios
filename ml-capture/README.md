@@ -7,7 +7,7 @@ themselves are data and are never committed.
 | File | Purpose |
 | --- | --- |
 | `benign-workload.sh` | Ordinary, harmless commands run from many kinds of parent process (login shell, `sh -c`, `systemd-run`, `xargs`, `nohup`, script interpreters, web applications, user-installed tools), so the benign capture varies in its process lineage |
-| `malicious-run.sh` | Runs the Linux scenarios from [`../scenarios/`](../scenarios/README.md) plus `odd-parents/` one after another, and writes the runner's pid and the time window to `<out-dir>/run.json` |
+| `malicious-run.sh` | Runs the Linux scenarios from [`../scenarios/linux/`](../scenarios/README.md) plus `odd-parents/` one after another, and writes the runner's pid and the time window to `<out-dir>/run.json` |
 | `odd-parents/` | Scenarios whose parent process is unusual: a web application or an Office-named process running a shell, a binary dropped in `/dev/shm` or `/var/tmp` running children. Each declares `# Odd by: comm` or `# Odd by: path`; `tests/test_odd_parent_scenarios.py` in the ml repository keeps that true |
 
 The benign workload only touches files in its own work directory and talks to a server it starts
@@ -78,7 +78,7 @@ python -m synthaea_ml.data.manifest write \
 python -m synthaea_ml.training.train_behavior \
     --dataset datasets/captures/linux-lab-<date>/ \
     --output-dir registry/behavior-iforest-linux/0.1.0/ \
-    --robustness-scenarios ../scenarios/scenarios/beacon.yaml ../scenarios/scenarios/lineage.yaml \
+    --robustness-scenarios ../scenarios/scenarios/linux/beacon.yaml ../scenarios/scenarios/linux/lineage.yaml \
     --robustness-events datasets/labeled/linux-lab-<date>/events.jsonl
 
 python -m synthaea_ml.evaluation.t1_lineage_gain \

@@ -57,7 +57,7 @@ case "${T2_CASES:-0}" in
 esac
 OUT="${1:?usage: $0 <out-dir>}"
 mkdir -p "$OUT"
-SCENARIO_DIR="$(cd "$(dirname "$0")/../scenarios" && pwd)"
+SCENARIO_DIR="$(cd "$(dirname "$0")/../scenarios/linux" && pwd)"
 ODD_DIR="$(cd "$(dirname "$0")/odd-parents" && pwd)"
 GAP="${GAP:-8}"          # seconds between scenarios, so each one's window is its own
 TIMEOUT="${TIMEOUT:-120}"
@@ -76,7 +76,7 @@ SCENARIOS=(beacon bind-shell dropper-chain lineage persistence-write respawn-bea
 command -v cc >/dev/null 2>&1 && SCENARIOS+=(ld-preload-hijack)
 # Scenarios whose PARENT is odd (a web application or an Office-named process running a shell,
 # a dropped binary running children): the ones a lineage feature has a chance to help on. They
-# live beside this script (`odd-parents/`), not in scenarios/, because they have no rule
+# live beside this script (`odd-parents/`), not in scenarios/linux/, because they have no rule
 # sidecar: they exist for this capture.
 SCENARIOS+=(odd-parents/webapp-spawns-shell odd-parents/office-spawns-shell odd-parents/dropped-binary-spawns-children)
 if [ "${T2_CASES:-0}" = 1 ]; then
