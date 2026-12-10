@@ -55,11 +55,50 @@ require_command python3
 # allows 3 (T1083 x1, +2). The agent plants four, so checking all of them here and reading all of
 # them in the encryptor gave 8 (Rocky 9.7). The join needs only one touch within 60 s; the check
 # and the encryptor open this one canary each: 2 alerts.
+#
+# The file must be one the agent has armed. A directory can hold decoy-headed files the agent no
+# longer watches (left by an earlier seed or build): touching one raises no T1083 and the join
+# never sees a canary, so there is no RESPONSE-KILL (Rocky 9.7, 2026-12-10: the first file by name
+# was such a leftover, T1486 x3 and nothing else, 10 runs out of 10). The agent lists the ones it
+# arms in <state_dir>/deception/inventory.json, readable by any user; read that first and fall
+# back to the first decoy-headed file when it cannot be read.
+live_canary() {
+  local state inventory
+  state=${SYNTHAEA_STATE_DIR:-$(sed -n 's/^state_dir[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' /etc/synthaea/agent.toml 2>/dev/null)}
+  inventory="${state:-/var/lib/synthaea}/deception/inventory.json"
+  [ -r "$inventory" ] || return 1
+  python3 - "$inventory" "$CANARY_DIR" <<'PY'
+import json, os, sys
+inventory, canary_dir = sys.argv[1], os.path.normpath(sys.argv[2])
+try:
+    entries = json.load(open(inventory)).get("entries", [])
+except (OSError, ValueError):
+    sys.exit(1)
+for entry in entries:
+    path = entry.get("path", "")
+    if os.path.normpath(os.path.dirname(path)) != canary_dir:
+        continue
+    try:
+        with open(path, "rb") as f:
+            if f.read(16).startswith(b"# SYNTHAEA DECOY"):
+                print(path)
+                sys.exit(0)
+    except OSError:
+        continue
+sys.exit(1)
+PY
+}
+
 CANARIES=()
-for candidate in "$CANARY_DIR"/*; do
-  [ -f "$candidate" ] || continue
-  if grep -q -m1 '^# SYNTHAEA DECOY' "$candidate" 2>/dev/null; then CANARIES=("$candidate"); break; fi
-done
+if canary=$(live_canary); then
+  CANARIES=("$canary")
+else
+  echo "no armed canary found in the agent's inventory: taking the first decoy-headed file"
+  for candidate in "$CANARY_DIR"/*; do
+    [ -f "$candidate" ] || continue
+    if grep -q -m1 '^# SYNTHAEA DECOY' "$candidate" 2>/dev/null; then CANARIES=("$candidate"); break; fi
+  done
+fi
 if [ "${#CANARIES[@]}" -eq 0 ]; then
   die_precondition "no canary in $CANARY_DIR: start the agent with [deception] canary_dirs first"
 fi

@@ -487,8 +487,11 @@ The ransomware reflex
 ([`ransomware_join.rs`](https://github.com/synthaea-lab/agent/blob/main/crates/rules/src/ransomware_join.rs))
 kills a process that both raised the rename burst and touched a planted canary file
 ([deception](https://github.com/synthaea-lab/agent/blob/main/docs/detection/deception.md)) within
-60 seconds. The scenario finds the canaries the agent planted in `CANARY_DIR` (files starting with
-`# SYNTHAEA DECOY`), creates 300 throwaway `doc_<n>.docx` files beside them, then starts one Python
+60 seconds. The scenario finds a canary the agent armed in `CANARY_DIR`: the first entry of the
+agent's inventory (`<state_dir>/deception/inventory.json`) that sits in that directory and starts
+with `# SYNTHAEA DECOY`. When the inventory cannot be read it takes the first file with that header,
+which can be a leftover of an earlier planting: the agent does not watch it, so no T1083 and no
+`RESPONSE-KILL` follow (seen on Rocky 9.7, 2026-12-10). It then creates 300 throwaway `doc_<n>.docx` files beside them, then starts one Python
 "encryptor" that reads one canary and renames the files one by one, 0.04 seconds apart.
 
 It checks its own side: with `EXPECT=enforce` (agent started with `--enable-kill`) the encryptor
