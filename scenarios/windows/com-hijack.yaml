@@ -1,0 +1,21 @@
+name: com-hijack
+platform: windows
+script: com-hijack.ps1
+simulates: >
+  COM hijacking: a class registered by powershell.exe, through the .NET registry API, in the
+  user's own HKCU\Software\Classes\CLSID, which Windows reads before HKLM. Under marked CLSIDs
+  of its own it sets an InprocServer32 DLL, a LocalServer32 program (both absent files) and a
+  TreatAs redirection, then deletes them seconds later. The class's display name, the
+  InprocServer32 ThreadingModel and an InprocServer32 registered in HKLM, where installers
+  register their classes, must stay quiet.
+expected_detections:
+  - technique: "T1546.015"
+    rule: RuleState::on_registry_set   # per-user InprocServer32, LocalServer32 and TreatAs, crates/rules/src/registry_autostart.rs
+    min_count: 3
+    tolerance: 0
+notes: >
+  Lab: Windows 11 (build 26200) under VirtualBox, 2026-12-11. Before the rule nothing fired: the
+  writes reached the event log resolved as HKU\<sid>_Classes\CLSID\... and no rule read them.
+  With COM-HIJACK: T1546.015 x3, written by powershell.exe, in 5 of 5 runs, nothing for the
+  display name, the ThreadingModel or the HKLM registration; the keys were gone afterwards.
+  Passes in the Windows 11 default set (20 scenarios).

@@ -151,6 +151,95 @@ function Get-FarFutureDate {
     (Get-Date).AddYears(70).ToString($pattern)
 }
 
+# -- Registry: the scenario's own keys and values, through the .NET registry API --
+
+function Write-SameValue {
+    <#
+    .SYNOPSIS
+        Rewrites an existing value with its own data and kind: a write, no change.
+    #>
+    param(
+        [Parameter(Mandatory)][Microsoft.Win32.RegistryKey]$Hive,
+        [Parameter(Mandatory)][string]$Path,
+        [Parameter(Mandatory)][string]$Name
+    )
+    $key = $Hive.OpenSubKey($Path, $true)
+    if ($null -eq $key) { throw "$($Hive.Name)\$Path does not exist" }
+    try {
+        $kind = $key.GetValueKind($Name)
+        $data = $key.GetValue($Name, $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+        $key.SetValue($Name, $data, $kind)
+        Write-Host "  rewrote $($Hive.Name)\$Path\$Name with its own data"
+    }
+    finally {
+        $key.Close()
+    }
+}
+
+function New-ScenarioValue {
+    <#
+    .SYNOPSIS
+        Creates $Path (if it is the scenario's own) and sets $Name to $Data under it.
+    #>
+    param(
+        [Parameter(Mandatory)][Microsoft.Win32.RegistryKey]$Hive,
+        [Parameter(Mandatory)][string]$Path,
+        [Parameter(Mandatory)][AllowEmptyString()][string]$Name,
+        [Parameter(Mandatory)][string]$Data
+    )
+    $key = $Hive.CreateSubKey($Path)
+    try {
+        $key.SetValue($Name, $Data, [Microsoft.Win32.RegistryValueKind]::String)
+        Write-Host "  set $($Hive.Name)\$Path\$Name"
+    }
+    finally {
+        $key.Close()
+    }
+}
+
+function Remove-ScenarioKey {
+    param(
+        [Parameter(Mandatory)][Microsoft.Win32.RegistryKey]$Hive,
+        [Parameter(Mandatory)][string]$Path
+    )
+    try {
+        $Hive.DeleteSubKeyTree($Path)
+        Write-Host "  deleted $($Hive.Name)\$Path"
+    }
+    catch {
+        Write-Warning "could not delete $($Hive.Name)\$Path ($_), remove it by hand"
+    }
+}
+
+function Remove-ScenarioValue {
+    param(
+        [Parameter(Mandatory)][Microsoft.Win32.RegistryKey]$Hive,
+        [Parameter(Mandatory)][string]$Path,
+        [Parameter(Mandatory)][string]$Name
+    )
+    try {
+        $key = $Hive.OpenSubKey($Path, $true)
+        $key.DeleteValue($Name)
+        $key.Close()
+        Write-Host "  deleted $($Hive.Name)\$Path\$Name"
+    }
+    catch {
+        Write-Warning "could not delete $($Hive.Name)\$Path\$Name ($_), remove it by hand"
+    }
+}
+
+function Assert-ScenarioKeyAbsent {
+    param(
+        [Parameter(Mandatory)][Microsoft.Win32.RegistryKey]$Hive,
+        [Parameter(Mandatory)][string]$Path
+    )
+    $existing = $Hive.OpenSubKey($Path)
+    if ($null -ne $existing) {
+        $existing.Close()
+        throw "$($Hive.Name)\$Path already exists: refusing to touch a key this scenario did not create."
+    }
+}
+
 # -- Agent harness: the -AgentExe self-checking runs -----------------------------
 
 function Assert-Administrator {
