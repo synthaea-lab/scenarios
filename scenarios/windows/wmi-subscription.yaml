@@ -1,0 +1,22 @@
+name: wmi-subscription
+platform: windows
+script: wmi-subscription.ps1
+simulates: >
+  A permanent WMI event subscription created by powershell.exe through the CIM cmdlets in
+  root\subscription: an __EventFilter waiting for an event that cannot happen, a
+  CommandLineEventConsumer naming an absent program, and the __FilterToConsumerBinding joining
+  them, deleted seconds later. A temporary subscription (Register-CimIndicationEvent), which
+  lives only with the session, must stay quiet.
+expected_detections:
+  - technique: "T1546.003"
+    rule: evaluate_wmi_binding   # WMI-SUBSCRIPTION, crates/rules/src/wmi_subscription.rs
+    min_count: 1
+    tolerance: 0
+notes: >
+  Lab: Windows 11 (build 26200) under VirtualBox, 2026-12-11. Before the rule nothing fired: the
+  ETW sensor read WMI-Activity EIDs 23 and 24 only, never delivered on this build, and no rule
+  read WMI. Windows logs the binding as EID 5861 (the temporary subscription as 5860). With
+  WMI-SUBSCRIPTION: T1546.003 in 3 of 3 runs, the alert naming the filter's query and the
+  consumer's command line, nothing for the temporary subscription; the three objects were gone
+  afterwards. The finding's entity is the WMI service's svchost.exe, so RESPONSE-ESCALATE names
+  it too. Passes in the Windows 11 default set (21 scenarios).
