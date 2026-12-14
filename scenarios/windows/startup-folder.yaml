@@ -1,0 +1,20 @@
+name: startup-folder
+platform: windows
+script: startup-folder.ps1
+simulates: >
+  Startup folder persistence: powershell.exe writes a shortcut in the user's Startup folder
+  through the WScript.Shell COM object and a batch file in every user's Startup folder, both
+  naming an absent program, and deletes them seconds later. Explorer opens every file there at
+  each logon, with no registry write. A shortcut in the Start Menu's Programs folder, the
+  Startup folder's parent, must stay quiet.
+expected_detections:
+  - technique: "T1547.001"
+    rule: RuleState::on_file_open   # STARTUP-FOLDER, crates/rules/src/startup_folder.rs
+    min_count: 2
+    tolerance: 0
+notes: >
+  Lab: Windows 11 (build 26200) under VirtualBox, 2026-12-14. Before the rule nothing fired: the
+  Kernel-File provider reported both creates and no rule read a Startup folder path. With
+  STARTUP-FOLDER: T1547.001 x2, written by powershell.exe, in 5 of 5 runs, nothing for the
+  Programs shortcut (its create reaches the sensor); the files were gone afterwards. 436 earlier
+  lab runs held no other Startup folder write. Passes in the Windows 11 default set (22 scenarios).
