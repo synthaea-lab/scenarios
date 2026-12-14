@@ -1,0 +1,34 @@
+name: registry-logon-shim-print
+platform: windows
+script: registry-logon-shim-print.ps1
+simulates: >
+  Four more registry locations Windows reads something to run from, written by powershell.exe
+  through the .NET registry API: the user's logon script (HKCU Environment
+  UserInitMprLogonScript), a print processor's Driver, an installed shim database's
+  DatabasePath and a per-program shim under AppCompatFlags\Custom, all of the scenario's own,
+  naming absent files and deleted seconds later; and the user's and every user's Startup folder
+  locations under User Shell Folders, rewritten with their own data. A variable of its own in
+  HKCU Environment and the user's Personal folder location must stay quiet.
+expected_detections:
+  - technique: "T1037.001"
+    rule: RuleState::on_registry_set   # logon script, crates/rules/src/registry_autostart.rs
+    min_count: 1
+    tolerance: 0
+  - technique: "T1547.012"
+    rule: RuleState::on_registry_set   # print processor
+    min_count: 1
+    tolerance: 0
+  - technique: "T1546.011"
+    rule: RuleState::on_registry_set   # installed and per-program shim databases
+    min_count: 2
+    tolerance: 0
+  - technique: "T1547.001"
+    rule: RuleState::on_registry_set   # Startup and Common Startup under User Shell Folders
+    min_count: 2
+    tolerance: 0
+notes: >
+  Lab: Windows 11 (build 26200) under VirtualBox, 2026-12-14. Before the rule's new locations no
+  rule read these values. With them: all six alerts, written by powershell.exe, in 5 of 5 runs,
+  nothing for the Environment variable or Personal (both writes reach the sensor); the keys and
+  values were gone afterwards. 464 earlier lab runs held no write at these locations. Passes in
+  the Windows 11 default set (23 scenarios).
