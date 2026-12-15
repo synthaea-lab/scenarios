@@ -1,0 +1,18 @@
+name: anacrontab-write
+platform: linux
+script: anacrontab-write.sh
+simulates: >
+  A job scheduled through anacron (T1053.003, Scheduled Task/Job: Cron): a line appended to
+  /etc/anacrontab, which anacron runs as root, with no write under any cron directory. The line
+  is a comment, declares no job, and the table is restored byte for byte on exit.
+expected_detections:
+  - technique: "T1053.003"
+    rule: check_persistence_write   # crates/rules/src/stateless/persistence.rs, /etc/anacrontab
+      # Two alerts: bash's append and cp's restore, as for /etc/crontab in cron-bypass.
+    min_count: 2
+    tolerance: 0
+notes: >
+  Written 2026-12-15 with agent 86d0fa4d (branch fix/lexical-path-persistence-correlator), which
+  adds /etc/anacrontab to the persistence locations; before it, this scenario raises nothing.
+  Not yet run in the lab. Needs anacron: present on Rocky 9 (cronie-anacron), absent on a
+  default Debian 12, where the rig SKIPs it.

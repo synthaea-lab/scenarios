@@ -1,0 +1,31 @@
+name: apt-hook-persistence
+platform: linux
+script: apt-hook-persistence.sh
+simulates: >
+  Persistence through an APT hook (T1546.016, Event Triggered Execution: Installer Packages): a
+  file written in /etc/apt/apt.conf.d/, where a hook is declared, then two apt-get runs whose
+  APT::Update::Pre-Invoke hook, once from a file APT_CONFIG names and once from `-o`, copies a
+  comment-only file into /etc/cron.d/ as a child of apt-get. apt-get runs on an empty source
+  list with its lists in a work directory: no network, the host's indices untouched.
+expected_detections:
+  - technique: "T1546.016"
+    rule: check_persistence_write   # crates/rules/src/stateless/persistence.rs, /etc/apt/apt.conf
+    min_count: 1
+    tolerance: 0
+  - technique: "T1053.003"
+    rule: check_persistence_write   # RuleState gate: the nearest package manager above the
+      # hook's cp is apt-get, an APT front end, so the write is not exempt. One per hook.
+    min_count: 2
+    tolerance: 0
+  - technique: "T1059.004"
+    rule: sigma apt_hook_shell   # the -o step's command line; the APT_CONFIG step has none
+    min_count: 1
+    tolerance: 0
+notes: >
+  Written 2026-12-15 with agent 86d0fa4d (branch fix/lexical-path-persistence-correlator). Before
+  it, /etc/apt/apt.conf.d/ was not a persistence location and both hook writes were exempt as
+  descendants of a genuine apt-get, so the scenario raised only the Sigma T1059.004. Not yet run
+  in the lab: the isolated apt-get (empty source list, Dir::State::Lists in the work directory,
+  pkgcache and srcpkgcache off) is from apt.conf(5), not yet watched on Debian 12. The script
+  fails if a hook did not write its file, so a broken isolation shows as a failure, not as a
+  missing detection.
