@@ -72,24 +72,6 @@ $InstalledDatabaseKey = "$AppCompatFlags\InstalledSDB\$ScenarioDatabase"
 $ProgramShimKey = "$AppCompatFlags\Custom\$AbsentProgram"
 $ShellFolders = "Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders"
 
-function Assert-ScenarioValueAbsent {
-    param(
-        [Parameter(Mandatory)][Microsoft.Win32.RegistryKey]$Hive,
-        [Parameter(Mandatory)][string]$Path,
-        [Parameter(Mandatory)][string]$Name
-    )
-    $key = $Hive.OpenSubKey($Path)
-    if ($null -eq $key) { return }
-    try {
-        if ($null -ne $key.GetValue($Name)) {
-            throw "$($Hive.Name)\$Path\$Name already exists: refusing to touch a value this scenario did not create."
-        }
-    }
-    finally {
-        $key.Close()
-    }
-}
-
 foreach ($ownKey in @($PrintProcessorKey, $InstalledDatabaseKey, $ProgramShimKey)) {
     Assert-ScenarioKeyAbsent $Machine $ownKey
 }

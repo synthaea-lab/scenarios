@@ -240,6 +240,24 @@ function Assert-ScenarioKeyAbsent {
     }
 }
 
+function Assert-ScenarioValueAbsent {
+    param(
+        [Parameter(Mandatory)][Microsoft.Win32.RegistryKey]$Hive,
+        [Parameter(Mandatory)][string]$Path,
+        [Parameter(Mandatory)][string]$Name
+    )
+    $key = $Hive.OpenSubKey($Path)
+    if ($null -eq $key) { return }
+    try {
+        if ($null -ne $key.GetValue($Name)) {
+            throw "$($Hive.Name)\$Path\$Name already exists: refusing to touch a value this scenario did not create."
+        }
+    }
+    finally {
+        $key.Close()
+    }
+}
+
 # -- Agent harness: the -AgentExe self-checking runs -----------------------------
 
 function Assert-Administrator {
