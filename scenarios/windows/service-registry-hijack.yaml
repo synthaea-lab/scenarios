@@ -1,0 +1,23 @@
+name: service-registry-hijack
+platform: windows
+script: service-registry-hijack.ps1
+simulates: >
+  A service's program, failure command and DLL written straight into its registry key by
+  powershell.exe through the .NET registry API, around the Service Control Manager: the
+  Spooler's ImagePath and the ActiveX Installer's (AxInstSV) Parameters\ServiceDll rewritten
+  with their own data, and a FailureCommand of the scenario's own on the Spooler, naming an
+  absent file and deleted seconds later. The Spooler's DisplayName and Start, rewritten the same
+  way, must stay quiet.
+expected_detections:
+  - technique: "T1574.011"
+    rule: RuleState::on_registry_set   # service registry, crates/rules/src/registry_autostart.rs
+    min_count: 3
+    tolerance: 0
+notes: >
+  Lab: Windows 11 (build 26200) under VirtualBox, 2026-12-16. Before the rule's service rows no
+  rule read these values. With them: the three alerts, written by powershell.exe, in 5 of 5 runs,
+  nothing for DisplayName or Start (both writes reach the sensor); the FailureCommand was gone
+  afterwards. BITS's Parameters key is writable by TrustedInstaller only, so the ServiceDll is
+  AxInstSV's, which an administrator can write. 492 earlier lab runs held no ImagePath,
+  FailureCommand or ServiceDll written around the SCM (the SCM's own writes reach the sensor as
+  a key named by the service alone).
