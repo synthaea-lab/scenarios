@@ -1,0 +1,19 @@
+name: benign-timesyncd-clock
+platform: linux
+script: benign-timesyncd-clock.sh
+simulates: >
+  An ordinary clock save: a synchronized systemd-timesyncd sets the mtime of
+  /var/lib/systemd/timesync/clock to the current time every SaveIntervalSec (60 s), as on any
+  Debian or Ubuntu host with network. The scenario only waits for the next save; it does not
+  restart the service.
+expected_detections: []
+notes: >
+  No-false-kills baseline (roadmap.md section 2): empty expected_detections, so any alert is a
+  false positive, reported as unexpected.
+
+  Lab: debian13 (kernel 6.1.0-57), 2026-12-16, agent main 3e065ed0, default set: timesyncd (pid
+  402) raised T1070.006 "explicit timestamp change requested for
+  /var/lib/systemd/timesync/clock" in argv and network-scan. Agent fix/timesyncd-clock-stamp
+  skips it by the exec-time image: timesyncd started before the agent and its image comes from the startup seed.
+  SKIPs (precondition) where timesyncd does not run (RHEL, Fedora: chronyd) or is not
+  synchronized (no NTP server reachable).
