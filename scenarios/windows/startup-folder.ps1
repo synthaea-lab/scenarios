@@ -47,41 +47,11 @@ $AllUsersBatch = Join-Path ([Environment]::GetFolderPath("CommonStartup")) "$Nam
 $ProgramsShortcut = Join-Path ([Environment]::GetFolderPath("Programs")) "$Name.lnk"
 $ScenarioFiles = @($UserShortcut, $AllUsersBatch, $ProgramsShortcut)
 
-function New-ScenarioShortcut {
-    param([Parameter(Mandatory)][string]$Path)
-    $shell = New-Object -ComObject WScript.Shell
-    try {
-        $shortcut = $shell.CreateShortcut($Path)
-        $shortcut.TargetPath = $AbsentProgram
-        $shortcut.Save()
-        Write-Host "  wrote $Path"
-    }
-    finally {
-        [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shell)
-    }
-}
-
-function Remove-ScenarioFile {
-    param([Parameter(Mandatory)][string]$Path)
-    if (-not (Test-Path -LiteralPath $Path)) { return }
-    try {
-        Remove-Item -LiteralPath $Path -Force
-        Write-Host "  deleted $Path"
-    }
-    catch {
-        Write-Warning "could not delete $Path ($_), remove it by hand"
-    }
-}
-
-foreach ($path in $ScenarioFiles) {
-    if (Test-Path -LiteralPath $path) {
-        throw "$path already exists: refusing to touch a file this scenario did not create."
-    }
-}
+Assert-ScenarioFilesAbsent $ScenarioFiles
 
 try {
-    New-ScenarioShortcut $ProgramsShortcut
-    New-ScenarioShortcut $UserShortcut
+    New-ScenarioShortcut $ProgramsShortcut $AbsentProgram
+    New-ScenarioShortcut $UserShortcut $AbsentProgram
     [IO.File]::WriteAllText($AllUsersBatch, "@echo off`r`n`"$AbsentProgram`"`r`n")
     Write-Host "  wrote $AllUsersBatch"
 

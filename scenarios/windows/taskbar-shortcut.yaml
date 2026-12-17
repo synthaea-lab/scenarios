@@ -1,0 +1,21 @@
+name: taskbar-shortcut
+platform: windows
+script: taskbar-shortcut.ps1
+simulates: >
+  Shortcut modification: powershell.exe, through WScript.Shell, writes a shortcut of its own in the
+  user's Quick Launch\User Pinned\TaskBar, rewrites it with another target, and writes one directly
+  in Quick Launch, both naming absent programs, then deletes them seconds later. A shortcut on the
+  Desktop and one in the Start Menu's Programs, where installers create theirs, must stay quiet.
+  The user's real pins are never touched.
+expected_detections:
+  - technique: "T1547.009"
+    rule: RuleState::on_file_open   # pinned shortcut written by anything but Explorer, crates/rules/src/taskbar_shortcut.rs
+    min_count: 2
+    tolerance: 0
+notes: >
+  Lab: Windows 11 (build 26200) under VirtualBox, 2026-12-17. Before the rule nothing fired: no
+  rule read a shortcut outside the Startup folders, and 566 earlier runs held no write under Quick
+  Launch. With TASKBAR-SHORTCUT: T1547.009 x2, written by powershell.exe, in 3 of 3 runs; the
+  pin's write and its rewrite a second later both reached the sensor as overwrite-if creates
+  (flags 65) and made one alert; nothing for the Desktop or Programs shortcuts; the files were
+  gone afterwards.

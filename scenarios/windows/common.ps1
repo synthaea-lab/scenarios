@@ -151,6 +151,51 @@ function Get-FarFutureDate {
     (Get-Date).AddYears(70).ToString($pattern)
 }
 
+# -- Files: the scenario's own shortcuts and files --
+
+function New-ScenarioShortcut {
+    <#
+    .SYNOPSIS
+        Writes a shortcut at $Path naming $TargetPath, through WScript.Shell (the shell's
+        IShellLink save, which rewrites the whole file).
+    #>
+    param(
+        [Parameter(Mandatory)][string]$Path,
+        [Parameter(Mandatory)][string]$TargetPath
+    )
+    $shell = New-Object -ComObject WScript.Shell
+    try {
+        $shortcut = $shell.CreateShortcut($Path)
+        $shortcut.TargetPath = $TargetPath
+        $shortcut.Save()
+        Write-Host "  wrote $Path"
+    }
+    finally {
+        [void][Runtime.InteropServices.Marshal]::ReleaseComObject($shell)
+    }
+}
+
+function Remove-ScenarioFile {
+    param([Parameter(Mandatory)][string]$Path)
+    if (-not (Test-Path -LiteralPath $Path)) { return }
+    try {
+        Remove-Item -LiteralPath $Path -Force
+        Write-Host "  deleted $Path"
+    }
+    catch {
+        Write-Warning "could not delete $Path ($_), remove it by hand"
+    }
+}
+
+function Assert-ScenarioFilesAbsent {
+    param([Parameter(Mandatory)][string[]]$Paths)
+    foreach ($path in $Paths) {
+        if (Test-Path -LiteralPath $path) {
+            throw "$path already exists: refusing to touch a file this scenario did not create."
+        }
+    }
+}
+
 # -- Registry: the scenario's own keys and values, through the .NET registry API --
 
 function Write-SameValue {
