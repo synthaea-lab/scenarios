@@ -1,0 +1,21 @@
+name: file-association-hijack
+platform: windows
+script: file-association-hijack.ps1
+simulates: >
+  File association hijack: a file type of its own registered by powershell.exe, through the
+  .NET registry API, in the user's own HKCU\Software\Classes, which Explorer reads before HKLM.
+  It sets the type's shell\open\command to an absent program and its shell\edit\command
+  DelegateExecute to a CLSID, then deletes them seconds later. The extension's (Default), the
+  type's DefaultIcon and a verb's command registered in HKLM, where installers register their
+  file types, must stay quiet. The user's real associations are never touched.
+expected_detections:
+  - technique: "T1546.001"
+    rule: RuleState::on_registry_set   # per-user shell\<verb>\command, crates/rules/src/registry_autostart.rs
+    min_count: 2
+    tolerance: 0
+notes: >
+  Lab: Windows 11 (build 26200) under VirtualBox, 2026-12-17. Before the rule nothing fired: no
+  rule read a verb command, and 537 earlier runs held none in a user's classes. With
+  FILE-ASSOCIATION: T1546.001 x2, written by powershell.exe, resolved as
+  HKU\<sid>_Classes\Synthaea.ScenarioFile\shell\{open,edit}\command, in 3 of 3 runs; nothing for
+  the extension mapping, the DefaultIcon or the HKLM verb command; the keys were gone afterwards.
