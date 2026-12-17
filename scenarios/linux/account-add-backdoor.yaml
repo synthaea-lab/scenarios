@@ -7,12 +7,22 @@ simulates: >
   it to wheel (sudo on Debian). The account has a name no real one has and is deleted on exit.
 expected_detections:
   - technique: "T1136.001"
-    rule: none yet   # gap: nothing raises T1136.001 for useradd or usermod
+    rule: sigma local_account_created
     min_count: 1
-    tolerance: 10
+    tolerance: 0
+  - technique: "T1531"
+    rule: sigma account_locked   # usermod --lock
+    min_count: 1
+    tolerance: 0
+  - technique: "T1087.001"
+    rule: sigma local_account_discovery   # id / getent passwd
+    min_count: 1
+    tolerance: 2
+  - technique: "T1069.001"
+    rule: sigma local_groups_discovery   # getent group
+    min_count: 2
+    tolerance: 2
 notes: >
-  Gap, kept out of the gated set. First live run (Fedora 43, kernel 7.2.9, 2026-12-17, agent main
-  6caaf359): no T1136.001. useradd, usermod and userdel raised T1070.006 ("explicit timestamp
-  change requested for /etc/passwd-", and /etc/group-) x4, T1531 for the lock, and T1087.001 and
-  T1069.001 for the id/getent lookups: the timestamp alerts are a false positive of ordinary
-  account administration, to be looked at with the rule.
+  Live-tested 2026-12-17 on Fedora 43 (kernel 7.2.9, agent main 5fccd863, rules 2f71fb0):
+  T1136.001 x1 (sigma local_account_created, rules#32), T1531 x1 (usermod --lock), T1087.001 x1
+  and T1069.001 x2 (id/getent lookups), and 0 T1070.006 false positives (agent#561).

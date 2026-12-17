@@ -50,6 +50,10 @@ expected_detections:
     rule: sigma user_added_to_root_group
     min_count: 1
     tolerance: 0
+  - technique: "T1136.001"
+    rule: sigma local_account_created
+    min_count: 1
+    tolerance: 0
   - technique: "T1059.004"
     rule: sigma bpftrace_unsafe
     min_count: 1
@@ -57,7 +61,8 @@ expected_detections:
 notes: >
   Live-tested 2026-12-01 on Debian 12 (6.1.0-17-amd64, VirtualBox), agent main bf026d09
   (with agent#459, the `re` modifier auditctl -D needs), rules 9621031, scenario run
-  unprivileged, twice: each run raised exactly the counts above, one alert with the title
-  of each of the twelve rules, and no other detection. The stand-ins test the rules, which
-  read the image name and the command line of the exec; whether a real tool's exec looks
-  the same was not tested, and running the real commands would change the host.
+  unprivileged, twice; updated 2026-12-17 after Fedora 43 retest (agent main 5fccd863,
+  rules 2f71fb0) to include T1136.001 x1 raised by `local_account_created` (rules#32) on
+  the `usermod -aG root` stand-in. The stand-ins test the rules, which read the image name
+  and the command line of the exec; whether a real tool's exec looks the same was not tested,
+  and running the real commands would change the host.

@@ -29,8 +29,11 @@ require_command nmap "nmap"
 require_command nc
 require_command ip "iproute2"
 
-TARGET=$(ip -4 route get 192.0.2.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')
-[ -n "$TARGET" ] || die_precondition "no IPv4 default route, so no address of this machine to scan"
+TARGET=$(ip -4 route get 192.0.2.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p') || true
+if [ -z "$TARGET" ]; then
+    TARGET=$(ip -4 -o addr show scope global 2>/dev/null | awk '{split($4, a, "/"); print a[1]; exit}') || true
+fi
+[ -n "$TARGET" ] || die_precondition "no non-loopback IPv4 address on this machine to scan"
 
 PORT=18080
 # shellcheck disable=SC2016  # $1 is the inner bash's positional parameter
