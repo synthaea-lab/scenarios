@@ -42,10 +42,15 @@ readonly SCAN_LAST_PORT=20030
 
 require_command ip "iproute2"
 
-# own_address — print the source address this machine uses for its default route.
+# own_address — print the source address this machine uses for its default route,
+# falling back to the first non-loopback global IPv4 address on isolated hosts.
 own_address() {
-    ip -4 route get 192.0.2.1 2>/dev/null |
-        sed -n 's/.* src \([0-9.]*\).*/\1/p'
+    local addr
+    addr=$(ip -4 route get 192.0.2.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p') || true
+    if [ -z "$addr" ]; then
+        addr=$(ip -4 -o addr show scope global 2>/dev/null | awk '{split($4, a, "/"); print a[1]; exit}') || true
+    fi
+    printf '%s\n' "$addr"
 }
 
 # probe HOST PORT — attempt one TCP connection from this shell; a refusal is the expected
@@ -55,7 +60,7 @@ probe() {
 }
 
 TARGET=$(own_address)
-[ -n "$TARGET" ] || die_precondition "no IPv4 default route, so no address of this machine to scan"
+[ -n "$TARGET" ] || die_precondition "no non-loopback IPv4 address on this machine to scan"
 
 say "Sweeping 127.0.0.$SWEEP_FIRST_HOST-$SWEEP_LAST_HOST on port $SWEEP_PORT (T1046/T1210)..."
 for host in $(seq "$SWEEP_FIRST_HOST" "$SWEEP_LAST_HOST"); do
