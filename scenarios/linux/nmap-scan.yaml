@@ -1,0 +1,30 @@
+name: nmap-scan
+platform: linux
+script: nmap-scan.sh
+simulates: >
+  A port scan with nmap (T1046, Network Service Discovery): a connect scan (-sT) of ports 1-1024
+  of this machine's own address, then a -sV banner probe of a loopback listener the scenario
+  opens. The tool counterpart of network-scan, which scans from a bash loop.
+expected_detections:
+  - technique: "T1046"
+    rule: check_scan_vertical    # crates/rules/src/network_state.rs (SCAN-VERTICAL)
+    min_count: 1
+    tolerance: 2
+  - technique: "T1571"
+    rule: check_new_listener     # the scenario's own listener on 127.0.0.1:18080, as in beacon
+    min_count: 1
+    tolerance: 0
+  - technique: "T1071.004"
+    rule: DoT from a non-resolver  # the scan of 1-1024 connects to port 853
+    min_count: 1
+    tolerance: 0
+notes: >
+  Live-tested 2026-12-17 on Fedora 43 (kernel 7.2.9, SELinux enforcing), agent main 6caaf359,
+  run by the rig: one T1046 (SCAN-VERTICAL on the guest's address), one T1571 (the scenario's
+  listener) and one T1071.004 ("connection to 127.0.0.1:853 ... DNS-over-TLS from a process
+  that is not the system resolver or a browser", comm nmap): the T1071.004 is nmap's own
+  probe of port 853 inside the 1-1024 range, so it comes with any scan of that range.
+
+  A first form scanned 127.0.0.1: SCAN-VERTICAL does not count loopback destinations, so it
+  raised no T1046. The rule names of the T1571 and T1071.004 rows are documentation only.
+  Other distributions were not run.

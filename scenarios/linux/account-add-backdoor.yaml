@@ -1,0 +1,18 @@
+name: account-add-backdoor
+platform: linux
+script: account-add-backdoor.sh
+simulates: >
+  A local account created and given administrator rights (T1136.001, Create Account: Local
+  Account; T1098, Account Manipulation): useradd of a locked nologin account, then usermod adding
+  it to wheel (sudo on Debian). The account has a name no real one has and is deleted on exit.
+expected_detections:
+  - technique: "T1136.001"
+    rule: none yet   # gap: nothing raises T1136.001 for useradd or usermod
+    min_count: 1
+    tolerance: 10
+notes: >
+  Gap, kept out of the gated set. First live run (Fedora 43, kernel 7.2.9, 2026-12-17, agent main
+  6caaf359): no T1136.001. useradd, usermod and userdel raised T1070.006 ("explicit timestamp
+  change requested for /etc/passwd-", and /etc/group-) x4, T1531 for the lock, and T1087.001 and
+  T1069.001 for the id/getent lookups: the timestamp alerts are a false positive of ordinary
+  account administration, to be looked at with the rule.

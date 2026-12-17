@@ -48,6 +48,7 @@ Unless noted, a scenario runs as an ordinary user against an agent started with
 | `beacon.sh` | Periodic connections to the same local destination | `T1071/T1041`, `T1571` (its own listener) | `nc` |
 | `respawn-beacon.sh` | A beacon that respawns after each connection | `T1071/T1041`, `T1571` (its own listener) | `nc` |
 | `network-scan.sh` | A pure-bash `/dev/tcp` scanner in the scenario's own shell: 30 loopback addresses on one port, then 30 closed ports on the machine's own address | `T1046/T1210` (SCAN-SPREAD), `T1046` (SCAN-VERTICAL) | `ip`, an IPv4 default route |
+| `nmap-scan.sh` | An `nmap -sT` scan of ports 1-1024 of the machine's own address, then a `-sV` banner probe of a loopback listener: the tool counterpart of `network-scan.sh` | `T1046` (SCAN-VERTICAL), `T1571` (its own listener), `T1071.004` (nmap's probe of port 853) | `nmap`, `nc`, `ip` |
 | `dropper-chain.sh` | One process downloads, writes and executes a payload | `T1105/T1059/T1071` | `nc`, `curl` |
 | `browser-scratch-lookalike.sh` | `curl` writes a file named like a browser's own scratch file (`/tmp/.org.chromium.Chromium.XXXXXX`): the boundary of the correlator's browser exemption, pair of `benign-browser-headless` | `T1105/T1059/T1071`, `T1105`, `T1571` | `nc`, `curl` |
 | `download-exec.sh` | `curl` downloads a script from a loopback server, then a second process runs it | `T1105`, `T1105/T1059/T1071`, `T1059/T1071` | `curl`, `python3`, `cmp` |
@@ -107,6 +108,8 @@ Unless noted, a scenario runs as an ordinary user against an agent started with
 | `privileged-container-run.sh` | `docker run --privileged`, `podman run --pid=host` and `nerdctl run -v /:/host` through stand-ins of `/bin/true`, then a `docker run` mounting a host subdirectory only, which must stay quiet | `T1610` ×3 (Sigma) | |
 | `timestomp-linux.sh` | File times set explicitly three ways, next to a write, a plain `touch` and a `chmod` that must stay silent | `T1070.006` (three alerts) | `bpf` in the active LSM list, kernel 5.14 or later (an agent with agent#443 below 6.3) |
 | `signal.sh` | Unprivileged `SIGTERM` and `SIGKILL` aimed at the agent, amid unrelated signal traffic | `T1562.001` | root; the `kill` and `verify-kill` modes restart the agent |
+| `selinux-permissive.sh` | `setenforce 0` on an enforcing SELinux host, restored on exit | `T1562.001/T1562.004` | root, `setenforce`, SELinux enforcing |
+| `account-add-backdoor.sh` | A locked `nologin` account (`synthaea-scn-NNNNN`) created with `useradd`, added to `wheel` (or `sudo`) with `usermod`, deleted on exit. **Gap**: no `T1136.001` yet, only `T1070.006` on `/etc/passwd-` | none yet (`T1136.001` expected) | root, `useradd`, `usermod`, `userdel` |
 
 ### Fileless execution and credential-access evasion
 
@@ -197,6 +200,10 @@ after itself.
 | `benign-git-build.sh` | A multi-file C program cloned from a local git repo and built and run with `make`/`cc` | None (benign) | `git`, `make`, `cc` |
 | `benign-curl-download.sh` | A benign static file fetched over HTTPS to a throwaway path (never executed) with `curl`/`wget` | None (benign) | `curl` or `wget`, network |
 | `benign-browser-headless.sh` | A `chromium`/`chrome` binary rendering a local `file://` page with `--headless --dump-dom` | None (benign) | `chromium`/`chromium-browser`/`google-chrome` |
+| `benign-logrotate-force.sh` | `logrotate --force` three times on a log and a state file under `$HOME`: rename, create, gzip | None (benign) | `logrotate`, `gzip` |
+| `benign-ssh-keygen-home.sh` | An ed25519 key pair generated under `~/.ssh` with `ssh-keygen`, fingerprint and public key read back, deleted | None (benign) | `ssh-keygen` |
+| `benign-selinux-diagnostics.sh` | `sestatus`, `getsebool -a`, `ls -Z`, `restorecon`, `semanage fcontext -l` and `ausearch -m avc` as root | None (benign) | root, SELinux, `semanage`, `ausearch` |
+| `benign-sudo-command.sh` | `sudo -n true`, `sudo -n -l` and `sudo -n id` as an administrator would (on a systemd-userdb host each can make `systemd-userwork` read `/etc/shadow`) | None (benign) | `sudo` with no password |
 
 ## Windows
 

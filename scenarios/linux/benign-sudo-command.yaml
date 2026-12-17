@@ -1,0 +1,20 @@
+name: benign-sudo-command
+platform: linux
+script: benign-sudo-command.sh
+simulates: >
+  An administrator's ordinary sudo session: sudo -n true, sudo -n -l and sudo -n id from an
+  unprivileged account with passwordless sudo. On a systemd-userdb host each sudo can make
+  systemd-userwork read /etc/shadow.
+expected_detections: []
+notes: >
+  No-false-kills baseline (roadmap.md section 2): empty expected_detections, so any alert is a
+  false positive, reported as unexpected.
+
+  Lab: Fedora 43 (kernel 7.2.9), 2026-12-17, agent main 6caaf359, run by the rig: two T1003.008
+  ("pid=... comm=systemd-userwor: opened /etc/shadow for reading from outside the authentication
+  stack") for three sudo commands. Kept on purpose by agent#480 (docs/detection/rules.md, "Linux
+  userdb worker: an alert that is kept"): the worker reads for any root client and the sensor
+  cannot tell systemd-logind from another client. The measured cost is one alert per sudo
+  session on a systemd-userdb host, which is also what makes 22 of the 85 default scenarios
+  UNEXPECTED or FAIL on Fedora (the rig's runner calls sudo). On Debian and Rocky 9 the worker
+  is absent and the scenario raises nothing.
