@@ -33,6 +33,7 @@ TARGET=$(ip -4 route get 192.0.2.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/
 [ -n "$TARGET" ] || die_precondition "no IPv4 default route, so no address of this machine to scan"
 
 PORT=18080
+# shellcheck disable=SC2016  # $1 is the inner bash's positional parameter
 start_loopback_listener 'while true; do nc -l 127.0.0.1 "$1" </dev/null >/dev/null 2>&1 || sleep 1; done' "$PORT"
 sleep 1
 
