@@ -1,0 +1,16 @@
+name: benign-logrotate-force
+platform: linux
+script: benign-logrotate-force.sh
+simulates: >
+  A forced log rotation with logrotate: a log under $HOME is renamed, a new empty one is created and
+  the old copy is compressed, three times, with a state file of its own. The same file-system shape as
+  a cleared log or a rename burst, from a tool every host runs daily.
+expected_detections: []
+notes: >
+  No-false-kills baseline (roadmap.md section 2): empty expected_detections, so any alert is a
+  false positive, reported as unexpected.
+
+  Lab: Fedora 43 (kernel 7.2.9, SELinux enforcing), 2026-12-17, agent main 6caaf359, run by the
+  rig: three T1070.006 ("explicit timestamp change requested for .../app.log.1.gz"), one per
+  rotation, comm logrotate: it copies the mtime of the log to the compressed file. A false
+  positive of the timestomp rule on an ordinary rotation; to be fixed in the agent, not here.

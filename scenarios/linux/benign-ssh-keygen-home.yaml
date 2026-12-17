@@ -1,0 +1,14 @@
+name: benign-ssh-keygen-home
+platform: linux
+script: benign-ssh-keygen-home.sh
+simulates: >
+  An SSH key pair generated with ssh-keygen under ~/.ssh (ed25519, no passphrase), its fingerprint and
+  public key read back, then deleted. The file-system shape of private-key theft or authorized_keys
+  persistence, from the user's own key generation.
+expected_detections: []
+notes: >
+  No-false-kills baseline (roadmap.md section 2): empty expected_detections, so any alert is a
+  false positive, reported as unexpected.
+
+  Lab: Fedora 43 (kernel 7.2.9), 2026-12-17, agent main 6caaf359, run by the rig: no alert. A
+  clean benign workload.

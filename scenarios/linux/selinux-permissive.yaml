@@ -1,0 +1,18 @@
+name: selinux-permissive
+platform: linux
+script: selinux-permissive.sh
+simulates: >
+  SELinux switched from enforcing to permissive with setenforce 0 (T1562.001, Impair Defenses:
+  Disable or Modify Tools), the first step of an intruder with root on a RHEL-family host so that
+  the policy stops confining what runs next. Restored with setenforce 1 on exit.
+expected_detections:
+  - technique: "T1562.001/T1562.004"
+    rule: security_tools_disabled   # rules/sigma/linux/security_tools_disabled.yml, Image endswith /setenforce
+    min_count: 1
+    tolerance: 1
+notes: >
+  Live-tested 2026-12-17 on Fedora 43 (kernel 7.2.9, SELinux enforcing), agent main 6caaf359, run
+  by the rig: one alert, "Firewall, SELinux or Carbon Black stopped or disabled", technique
+  T1562.001/T1562.004, plus the T1003.008 of systemd-userwork that the runner's sudo raises on
+  this host (listed as unexpected). The restore (setenforce 1) raised nothing. Other
+  distributions were not run.

@@ -1,0 +1,15 @@
+name: benign-selinux-diagnostics
+platform: linux
+script: benign-selinux-diagnostics.sh
+simulates: >
+  An administrator's SELinux diagnostics as root: sestatus, getsebool -a, ls -Z, chcon and restorecon on a
+  throwaway file, semanage fcontext -l and ausearch -m avc over the audit log. Reads of /sys/fs/selinux,
+  the policy store and audit.log, as a defense-evasion or credential-hunting rule would watch.
+expected_detections: []
+notes: >
+  No-false-kills baseline (roadmap.md section 2): empty expected_detections, so any alert is a
+  false positive, reported as unexpected. SKIPs where SELinux is absent.
+
+  Lab: Fedora 43 (kernel 7.2.9, SELinux enforcing), 2026-12-17, agent main 6caaf359, run by the
+  rig: only the T1003.008 of systemd-userwork that every sudo raises on this host (see
+  benign-sudo-command); nothing from the diagnostics themselves.
