@@ -1,0 +1,21 @@
+name: powershell-profile
+platform: windows
+script: powershell-profile.ps1
+simulates: >
+  PowerShell profile persistence: powershell.exe writes the user's Microsoft.PowerShell_profile.ps1
+  in Documents\WindowsPowerShell, appends a line to it as Add-Content does, and writes every
+  user's $PSHOME\profile.ps1, each holding one comment line, then deletes them seconds later. A
+  profile.ps1 inside a module folder and a script of another name next to the user's profile,
+  neither run at session start, must stay quiet.
+expected_detections:
+  - technique: "T1546.013"
+    rule: RuleState::on_file_open   # PowerShell profile written, crates/rules/src/powershell_profile.rs
+    min_count: 2
+    tolerance: 0
+notes: >
+  Lab: Windows 11 (build 26200) under VirtualBox, 2026-12-23. Before the rule nothing read a
+  profile, and 596 earlier runs held no write to one. With POWERSHELL-PROFILE: T1546.013 x2,
+  written by powershell.exe, in 4 of 4 runs (3 alone, 1 in the default set); the write and the
+  append both reached the sensor as open-if creates (flags 64) and made one alert; nothing for the
+  module's profile.ps1 or the other script; the files and the folders the scenario created were
+  gone afterwards.
